@@ -135,7 +135,14 @@ fieldset.p-choices .p-ans b { border-radius: 4px; }
 .s-nav a.active { color: var(--water-deep); background: var(--s-water-soft); }
 .s-nav a:focus-visible { outline: 3px solid var(--s-mint); outline-offset: 2px; }
 .s-top .brand { margin-right: 8px; }
-@media (max-width: 560px) { .s-top { flex-wrap: wrap; } .s-nav { order: 3; width: 100%; } }
+/* Menu items never break across lines; on narrow screens the menu scrolls sideways instead. */
+.s-nav a { white-space: nowrap; flex: none; }
+@media (max-width: 560px) {
+  .s-top { flex-wrap: wrap; }
+  .s-nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px; }
+  .s-nav::-webkit-scrollbar { display: none; }
+  .s-nav a { padding: 8px 10px; }
+}
 .s-card { background: var(--surface); border: 1px solid var(--s-line); border-radius: 8px; padding: 16px 18px; margin-top: 16px; display: grid; gap: 10px; }
 .s-card h2 { margin: 0; }
 .s-field { border: 0; padding: 0; margin: 0; display: flex; gap: 16px; flex-wrap: wrap; }

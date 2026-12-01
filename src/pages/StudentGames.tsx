@@ -1,16 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { StudentShell } from '../components/StudentShell'
-import { api, cleanCode, gameError, type PracticeSet } from '../lib/games'
+import { JoinGameForm } from '../components/JoinGameForm'
+import { api, type PracticeSet } from '../lib/games'
 import { locale, tx, txn } from '../i18n'
 import '../games.css'
 
 /** Student: join a live game with the code on the board, or practice a set the teacher opened. */
 export function StudentGames() {
-  const navigate = useNavigate()
-  const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [joining, setJoining] = useState(false)
   const [sets, setSets] = useState<PracticeSet[] | null>(null)
   const [setsError, setSetsError] = useState(false)
 
@@ -18,32 +15,12 @@ export function StudentGames() {
     api.practiceSets().then(setSets, () => setSetsError(true))
   }, [])
 
-  const join = async (e: FormEvent) => {
-    e.preventDefault()
-    const c = cleanCode(code)
-    if (!c) return setError(tx('Game codes are 6 numbers.'))
-    setError(null)
-    setJoining(true)
-    try {
-      navigate(`/student/games/${await api.join(c)}`)
-    } catch (err) {
-      setError(gameError(err as Error))
-      setJoining(false)
-    }
-  }
-
   return (
     <StudentShell>
       <h1>{tx('Games')}</h1>
       <section className="s-card">
         <h2>{tx('Join a game')}</h2>
-        <form className="row" onSubmit={join}>
-          <input className="text" inputMode="numeric" autoComplete="off" maxLength={9} value={code} onChange={(e) => setCode(e.target.value)}
-            placeholder="123 456" aria-label={tx('Game code')} style={{ fontSize: '1.4rem', width: '9ch', letterSpacing: '.12em' }} />
-          <button className="s-btn primary" disabled={joining}>{joining ? tx('Joining…') : tx('Join')}</button>
-        </form>
-        <p className="s-muted">{tx('Type the code your teacher shows on the board.')}</p>
-        {error && <p className="s-alert" role="alert">{error}</p>}
+        <JoinGameForm />
       </section>
 
       <section className="s-card">

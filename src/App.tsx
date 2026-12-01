@@ -21,6 +21,7 @@ import { TeacherGames } from './pages/TeacherGames'
 import { GameSetEditor } from './pages/GameSetEditor'
 import { GameHost } from './pages/GameHost'
 import { StudentGames } from './pages/StudentGames'
+import { StudentJoin } from './pages/StudentJoin'
 import { StudentGame } from './pages/StudentGame'
 import { StudentPractice } from './pages/StudentPractice'
 import { LegalFooter } from './components/LegalFooter'
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/teacher/games/sets/new" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
           <Route path="/teacher/games/sets/:id" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
           <Route path="/teacher/games/host/:id" element={<RequireRole role="teacher"><GameHost /></RequireRole>} />
+          <Route path="/student/join" element={<RequireRole role="student"><StudentJoin /></RequireRole>} />
           <Route path="/student/games" element={<RequireRole role="student"><StudentGames /></RequireRole>} />
           <Route path="/student/games/:id" element={<RequireRole role="student"><StudentGame /></RequireRole>} />
           <Route path="/student/practice/:setId" element={<RequireRole role="student"><StudentPractice /></RequireRole>} />

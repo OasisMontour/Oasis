@@ -57,7 +57,7 @@ export function GameHost() {
       </main>
     )
 
-  const joinUrl = `${window.location.host}/student/games`
+  const joinUrl = `${window.location.host}/student/join`
   const next = () => act(() => api.advance(id, g.status, g.index))
   const end = () => {
     if (window.confirm(tx('End the game for everyone?'))) void act(() => api.end(id))

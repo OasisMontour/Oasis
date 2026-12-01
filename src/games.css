@@ -52,3 +52,8 @@ button.g-choice:hover:not(:disabled) { filter: brightness(1.08); border: 0; }
 .g-set-head .grow { flex: 1; min-width: 12rem; }
 @media (prefers-reduced-motion: reduce) { .g-bar > span { transition: none; } }
 :root[data-motion='reduce'] .g-bar > span { transition: none; }
+
+/* Join game tab: one big code box. */
+.g-join-card { max-width: 520px; margin: 4vh auto 0; text-align: center; }
+.g-join.big { display: grid; gap: 12px; margin: 8px 0; }
+.g-join.big input { font: 800 2.4rem/1.1 var(--display); letter-spacing: .14em; text-align: center; padding: 14px; width: 100%; }

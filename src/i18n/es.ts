@@ -746,4 +746,5 @@ export const es: Dict = {
   "you already answered": "ya respondiste",
   "you already have that": "ya lo tienes",
   "you can buy between questions": "puedes comprar entre preguntas",
+  "Join game": "Unirse al juego",
 }

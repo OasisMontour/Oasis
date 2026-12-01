@@ -746,4 +746,5 @@ export const ru: Dict = {
   "you already answered": "вы уже ответили",
   "you already have that": "у вас это уже есть",
   "you can buy between questions": "покупать можно между вопросами",
+  "Join game": "Войти в игру",
 }
