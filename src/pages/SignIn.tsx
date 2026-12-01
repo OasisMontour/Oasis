@@ -21,8 +21,8 @@ export function SignIn() {
     // Back from a Classroom connect that Supabase sent to the Site URL instead of where we asked:
     // go where it was meant to land. That page reads (and clears) the intent.
     const intent = peekClassroomIntent()
-    if (intent && session?.provider_refresh_token) return navigate(intent, { replace: true })
-    navigate(takeNext(profile.role), { replace: true })
+    const to = intent && session?.provider_refresh_token ? intent : takeNext(profile.role)
+    void navigate(to, { replace: true })
   }, [signedIn, profile, session, navigate])
 
   if (signedIn) return null

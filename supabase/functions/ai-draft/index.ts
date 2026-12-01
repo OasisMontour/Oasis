@@ -24,6 +24,14 @@ const must = <T>(r: { data: T; error: { message: string } | null }): T => {
 Deno.serve(async (req) => {
   const cors = corsFor(origins, req.headers.get('Origin'))
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (!origins[0]) {
+    // Without it, CORS would fall back to allowing any website. Refuse instead, like the classroom function.
+    console.error('ai-draft: APP_ORIGIN secret is not set')
+    return new Response(JSON.stringify({ ok: false, error: 'Oasis server setup: APP_ORIGIN is not set.' }), {
+      status: 500,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+  }
   const res = await handleAiDraft(req, {
     fetch,
     providers,
