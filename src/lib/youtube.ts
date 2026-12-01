@@ -1,3 +1,4 @@
+import { tx } from '../i18n'
 /** Pulls the 11-character video id out of any common YouTube link, or a bare id. */
 export function parseYouTubeId(input: string): string | null {
   const t = input.trim()
@@ -75,7 +76,7 @@ export function loadYouTubeApi(timeoutMs = YT_LOAD_TIMEOUT_MS): Promise<YTNamesp
         reject(new Error(msg))
       }
       const timer = setTimeout(
-        () => fail('YouTube is taking too long to load. Check your connection and try again.'),
+        () => fail(tx("YouTube is taking too long to load. Check your connection and try again.")),
         timeoutMs,
       )
       const prev = window.onYouTubeIframeAPIReady
@@ -86,7 +87,7 @@ export function loadYouTubeApi(timeoutMs = YT_LOAD_TIMEOUT_MS): Promise<YTNamesp
       }
       const s = document.createElement('script')
       s.src = 'https://www.youtube.com/iframe_api'
-      s.onerror = () => fail('Could not load YouTube. Check that YouTube is not blocked on this network.')
+      s.onerror = () => fail(tx("Could not load YouTube. Check that YouTube is not blocked on this network."))
       document.head.appendChild(s)
     })
     apiPromise = p
@@ -96,7 +97,7 @@ export function loadYouTubeApi(timeoutMs = YT_LOAD_TIMEOUT_MS): Promise<YTNamesp
 
 /** YouTube player error codes -> what to tell a teacher. */
 export function youTubeErrorMessage(code: number): string {
-  if (code === 101 || code === 150) return "This video's owner doesn't allow it to be played on other sites. Pick a different video."
-  if (code === 100) return 'That video was removed or is private.'
-  return "That video couldn't be loaded. Check the link."
+  if (code === 101 || code === 150) return tx("This video's owner doesn't allow it to be played on other sites. Pick a different video.")
+  if (code === 100) return tx("That video was removed or is private.")
+  return tx("That video couldn't be loaded. Check the link.")
 }

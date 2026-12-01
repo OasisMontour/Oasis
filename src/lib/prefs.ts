@@ -1,3 +1,4 @@
+import { tx } from '../i18n'
 // Settings kept on this device (beta item 3, then dark mode). Applied as data attributes on <html> so the CSS can
 // react, and read by the player (captions) and the builder (new-lesson defaults). Nothing here goes to the server.
 
@@ -11,7 +12,7 @@ export type Prefs = {
   captions: boolean
 }
 
-export const THEMES = [['system', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']] as const satisfies readonly (readonly [Theme, string])[]
+export const THEMES = [['system', tx("Match my device")], ['light', tx("Light")], ['dark', tx("Dark")]] as const satisfies readonly (readonly [Theme, string])[]
 
 export const DEFAULT_PREFS: Prefs = { theme: 'system', textSize: 'normal', contrast: 'normal', reduceMotion: false, captions: false }
 // Same key as before dark mode, so students keep the reading options they already picked.

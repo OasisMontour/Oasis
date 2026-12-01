@@ -1,3 +1,4 @@
+import { tx, txn } from '../i18n'
 // Runs the ai-grade Edge Function in batches until there's nothing left, it stops making progress, or it hits a
 // limit. No React here: the results page passes in the call and shows the summary.
 
@@ -50,31 +51,30 @@ export async function runAiGrading(
   return run
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 const STOP_TEXT: Record<string, string> = {
-  teacher_cap: "You've hit today's AI grading limit. Grade the rest by hand or try again tomorrow.",
-  monthly_cap: "Oasis has hit this month's AI grading limit. Grade the rest by hand.",
-  disabled: 'AI grading is turned off right now. Grade these by hand.',
-  lesson_off: 'AI grading is off for this lesson. Turn it on in the lesson editor.',
-  busy: 'AI grading is already running for you. Wait a minute, then try again.',
-  not_configured: "AI grading isn't set up yet.",
-  unavailable: "The AI services are busy or out of free quota right now. The rest are still waiting; try again later.",
-  network: "Couldn't reach AI grading. Check your connection and try again.",
+  teacher_cap: tx("You've hit today's AI grading limit. Grade the rest by hand or try again tomorrow."),
+  monthly_cap: tx("Oasis has hit this month's AI grading limit. Grade the rest by hand."),
+  disabled: tx("AI grading is turned off right now. Grade these by hand."),
+  lesson_off: tx("AI grading is off for this lesson. Turn it on in the lesson editor."),
+  busy: tx("AI grading is already running for you. Wait a minute, then try again."),
+  not_configured: tx("AI grading isn't set up yet."),
+  unavailable: tx("The AI services are busy or out of free quota right now. The rest are still waiting; try again later."),
+  network: tx("Couldn't reach AI grading. Check your connection and try again."),
 }
 
 export function aiRunMessage(run: AiRun): { text: string; isError: boolean } {
   const parts: string[] = []
-  if (run.graded) parts.push(`AI graded ${plural(run.graded, 'answer')}. They're marked "AI": check them and change any you disagree with.`)
+  if (run.graded) parts.push(txn(run.graded, 'AI graded {n} answer. It\'s marked "AI": check it and change it if you disagree.', 'AI graded {n} answers. They\'re marked "AI": check them and change any you disagree with.'))
   const left = run.unsure + run.skipped
-  if (left) parts.push(`${plural(left, 'answer')} ${left === 1 ? 'was' : 'were'} left for you (AI wasn't sure, or the answer looked like it was talking to the grader).`)
+  if (left) parts.push(txn(left, "{n} answer was left for you (AI wasn't sure, or the answer looked like it was talking to the grader).", "{n} answers were left for you (AI wasn't sure, or the answer looked like it was talking to the grader)."))
   const stop =
     run.stoppedBy === 'batch_limit'
-      ? `${plural(run.remaining ?? 0, 'answer')} ${run.remaining === 1 ? 'is' : 'are'} still waiting: AI grades up to 200 per click. Click Grade with AI again to continue.`
+      ? txn(run.remaining ?? 0, '{n} answer is still waiting: AI grades up to 200 per click. Click Grade with AI again to continue.', '{n} answers are still waiting: AI grades up to 200 per click. Click Grade with AI again to continue.')
       : run.stoppedBy
-        ? (STOP_TEXT[run.stoppedBy] ?? 'AI grading stopped. Try again in a minute.')
+        ? (STOP_TEXT[run.stoppedBy] ?? tx("AI grading stopped. Try again in a minute."))
         : null
   if (stop) parts.push(stop)
-  if (!parts.length) parts.push('Nothing to grade with AI.')
+  if (!parts.length) parts.push(tx("Nothing to grade with AI."))
   return { text: parts.join(' '), isError: !!stop && run.graded + left === 0 }
 }

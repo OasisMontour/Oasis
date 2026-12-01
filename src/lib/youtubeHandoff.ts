@@ -1,4 +1,5 @@
 import { parseYouTubeId } from './youtube'
+import { tx } from '../i18n'
 
 /**
  * Arrivals from the "Send to Oasis" Chrome extension (extension/ in this repo), or any plain link like
@@ -71,15 +72,14 @@ export function handoffMessage(h: YouTubeHandoff): { kind: 'ok' | 'error'; text:
     case 'ok':
       return {
         kind: 'ok',
-        text:
-          'Brought over this video and its transcript' +
-          (h.autoCaptions ? " (YouTube's auto-generated captions, so expect some wrong words)" : '') +
-          '. The transcript is in "Draft questions with AI" below. Check it, then draft questions or write your own.',
+        text: h.autoCaptions
+          ? tx('Brought over this video and its transcript (YouTube\'s auto-generated captions, so expect some wrong words). The transcript is in "Draft questions with AI" below. Check it, then draft questions or write your own.')
+          : tx('Brought over this video and its transcript. The transcript is in "Draft questions with AI" below. Check it, then draft questions or write your own.'),
       }
     case 'none':
-      return { kind: 'ok', text: "Brought over this video. It has no captions on YouTube, so there's no transcript: write questions yourself or paste your own notes into the AI box." }
+      return { kind: 'ok', text: tx("Brought over this video. It has no captions on YouTube, so there's no transcript: write questions yourself or paste your own notes into the AI box.") }
     case 'failed':
-      return { kind: 'error', text: "Brought over this video, but couldn't read its transcript. On YouTube, open ⋯ › Show transcript and copy it into the AI box below." }
+      return { kind: 'error', text: tx("Brought over this video, but couldn't read its transcript. On YouTube, open ⋯ › Show transcript and copy it into the AI box below.") }
     default:
       return null
   }

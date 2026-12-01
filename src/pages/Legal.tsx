@@ -4,6 +4,7 @@ import { marked } from 'marked'
 import { LEGAL_DRAFT } from '../legal/config'
 import { LEGAL_DOCS, type LegalDocId } from '../legal/docs'
 import { fillPlaceholders } from '../legal/fill'
+import { lang, tx } from '../i18n'
 
 // Public pages (no sign-in): Google's OAuth review, parents, and district IT all need to read them.
 // Lazy-loaded from App.tsx so the Markdown and the parser stay out of the main bundle.
@@ -16,7 +17,7 @@ export default function Legal({ doc }: { doc: LegalDocId }) {
   useEffect(() => {
     let cancelled = false
     setHtml(null)
-    document.title = `${title} · Oasis`
+    document.title = tx("{title} · Oasis", { title })
     load()
       .then((m) => {
         // The Markdown is ours (docs/legal), and fillPlaceholders escapes the config values it inserts.
@@ -26,7 +27,7 @@ export default function Legal({ doc }: { doc: LegalDocId }) {
     window.scrollTo(0, 0)
     return () => {
       cancelled = true
-      document.title = 'Oasis'
+      document.title = tx("Oasis")
     }
   }, [title, load])
 
@@ -43,18 +44,22 @@ export default function Legal({ doc }: { doc: LegalDocId }) {
     <div className="legal">
       <header className="bar">
         <strong>
-          <Link to="/">Oasis</Link>
+          <Link to="/">{tx("Oasis")}</Link>
         </strong>
       </header>
-      {LEGAL_DRAFT && (
-        <p className="legal-draft" role="note">
-          Draft: this document is being reviewed and isn't final yet. Questions? Ask your teacher or school.
+      {lang() !== 'en' && (
+        <p className="legal-draft" role="note" lang={lang()}>
+          {tx('This document is only available in English. The English version is the official one.')}
         </p>
       )}
-      {error && <p className="error">Couldn't load this page. Check your connection and refresh.</p>}
-      {!html && !error && <p className="muted">Loading…</p>}
+      {LEGAL_DRAFT && (
+        <p className="legal-draft" role="note">
+          {tx("Draft: this document is being reviewed and isn't final yet. Questions? Ask your teacher or school.")}</p>
+      )}
+      {error && <p className="error">{tx("Couldn't load this page. Check your connection and refresh.")}</p>}
+      {!html && !error && <p className="muted">{tx("Loading…")}</p>}
       {/* Trusted, repo-owned Markdown: see the comment above. */}
-      {html && <article className="legal-doc" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />}
+      {html && <article className="legal-doc" lang="en" onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />}
     </div>
   )
 }

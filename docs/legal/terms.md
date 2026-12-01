@@ -6,7 +6,7 @@ These terms are the rules for using Oasis. By signing in, you agree to them. If 
 
 ## 1. What Oasis is
 
-Oasis lets teachers add questions to YouTube videos, assign them through Google Classroom, and see how their students did. It is currently a **free pilot** run by {{OPERATOR}}. Features may change, and things may break. We'll tell schools ahead of time about big changes.
+Oasis lets teachers add questions to YouTube videos (or video files from public sources), assign them through Google Classroom, and see how their students did. It is currently a **free pilot** run by {{OPERATOR}}. Features may change, and things may break. We'll tell schools ahead of time about big changes.
 
 ## 2. Accounts
 
@@ -19,7 +19,7 @@ Oasis lets teachers add questions to YouTube videos, assign them through Google 
 
 If you use Oasis with students, you confirm that you're allowed to by your school, and that your school is OK with Oasis's [Privacy Policy](/privacy). Schools that want a signed data privacy agreement can see [For schools](/schools).
 
-Your lessons are yours. You give us permission to store and show them in Oasis so Oasis works (for example, showing your questions to your students, or to other teachers if you choose to share a lesson). You're responsible for what you add: only use videos and content you're allowed to use, and follow [YouTube's Terms of Service](https://www.youtube.com/t/terms).
+Your lessons are yours. You give us permission to store and show them in Oasis so Oasis works (for example, showing your questions to your students, or to other teachers if you choose to share a lesson). You're responsible for what you add: only use videos and content you're allowed to use, and follow [YouTube's Terms of Service](https://www.youtube.com/t/terms) and the terms of any site a video file comes from.
 
 **Grades are the teacher's call.** Oasis grades multiple-choice answers automatically and, if you turn it on, suggests grades for short answers with AI. Review grades before you rely on them or send them to Google Classroom. AI suggestions can be wrong.
 

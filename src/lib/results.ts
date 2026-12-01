@@ -1,3 +1,4 @@
+import { tx } from '../i18n'
 // Pure helpers for the teacher Results page. No React, no Supabase: easy to test.
 
 export type StudentStatus = 'not_signed_in' | 'not_started' | 'in_progress' | 'finished'
@@ -57,10 +58,10 @@ export type AssignmentResults = {
 }
 
 export const STATUS_LABEL: Record<StudentStatus, string> = {
-  finished: 'Finished',
-  in_progress: 'In progress',
-  not_started: 'Not started',
-  not_signed_in: 'Never signed in',
+  finished: tx("Finished"),
+  in_progress: tx("In progress"),
+  not_started: tx("Not started"),
+  not_signed_in: tx("Never signed in"),
 }
 
 export function displayName(s: Pick<ResultStudent, 'name' | 'email'>): string {
@@ -245,7 +246,7 @@ function answerCell(q: ResultQuestion, a: ResultAnswer | undefined): string {
 }
 
 export function buildCsv(data: Pick<AssignmentResults, 'questions' | 'students'>): string {
-  const header = ['Name', 'Email', 'Status', 'Progress %', 'Score %', 'Late', 'Times left video', 'On roster']
+  const header = [tx("Name"), tx("Email"), tx("Status"), tx("Progress %"), tx("Score %"), tx("Late"), tx("Times left video"), tx("On roster")]
   data.questions.forEach((q, i) => header.push(`Q${i + 1}: ${q.prompt}`))
   const rows = [header]
   for (const s of sortStudents(data.students, 'name', 'asc')) {
@@ -277,13 +278,13 @@ export function csvFilename(lessonTitle: string, className: string): string {
  * answer with the old score (audit #20) and Classroom could get the old grades (audit #21).
  */
 export function gradesBusy(pendingGradeSaves: number, aiRunning: boolean): string | null {
-  if (pendingGradeSaves > 0) return 'Saving grades…'
-  if (aiRunning) return 'AI grading is still running…'
+  if (pendingGradeSaves > 0) return tx("Saving grades…")
+  if (aiRunning) return tx("AI grading is still running…")
   return null
 }
 
 /** Class-average hint, saying when finished students were left out because grading isn't done. */
 export function averageHint(s: Pick<Summary, 'average' | 'averageExcluded' | 'finished'>): string {
-  if (s.average === null) return s.averageExcluded ? `${s.averageExcluded} still to grade` : 'nobody finished yet'
-  return s.averageExcluded ? `fully graded only · ${s.averageExcluded} still to grade` : 'finished students'
+  if (s.average === null) return s.averageExcluded ? tx("{averageExcluded} still to grade", { averageExcluded: s.averageExcluded }) : 'nobody finished yet'
+  return s.averageExcluded ? tx("fully graded only · {averageExcluded} still to grade", { averageExcluded: s.averageExcluded }) : 'finished students'
 }

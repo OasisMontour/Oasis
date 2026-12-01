@@ -10,8 +10,10 @@ import { blankQuestion, removeChoice, switchKind, videoProblem, type DraftNote }
 import { AiDraftPanel } from '../components/AiDraftPanel'
 import { AssignDialog, type AssignClass } from '../components/AssignDialog'
 import { useAuth } from '../auth/AuthProvider'
-import { loadYouTubeApi, parseYouTubeId, youTubeErrorMessage, type YTPlayer } from '../lib/youtube'
+import { youTubeErrorMessage, type YTPlayer } from '../lib/youtube'
+import { ALLOWED_VIDEO_SITES, VIDEO_FILE_TYPES, lessonVideo, openPlayer, parseVideo, sameVideo, videoLink, videoLinkProblem, type VideoSource } from '../lib/videoFile'
 import { readTeacherDefaults } from '../lib/prefs'
+import { tx, txn } from '../i18n'
 
 type Draft = DraftQuestion & { key: string; timeText: string }
 
@@ -32,7 +34,7 @@ export function LessonBuilder() {
     isNew && !searchParams.get('copy') ? readYouTubeHandoff(window.location.search, window.location.hash) : null,
   )
   const [videoInput, setVideoInput] = useState(handoff ? `https://youtu.be/${handoff.videoId}` : '')
-  const [youtubeId, setYoutubeId] = useState<string | null>(handoff?.videoId ?? null)
+  const [video, setVideo] = useState<VideoSource | null>(handoff ? { kind: 'youtube', id: handoff.videoId } : null)
   const [duration, setDuration] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
   const [title, setTitle] = useState(handoff?.title ?? '')
@@ -77,14 +79,14 @@ export function LessonBuilder() {
     let active = true
     ;(async () => {
       let query = supabase.from('lessons')
-        .select('id, shared, title, subject, class_id, show_feedback, youtube_id, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
+        .select('id, shared, title, subject, class_id, show_feedback, youtube_id, video_url, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
         .eq('id', copyId || id)
       if (copyId) query = query.eq('shared', true)
       const { data, error } = await query.single()
       if (!active) return
       setLoading(false)
       if (error || !data) {
-        if (copyId) return setStatus({ kind: 'error', text: "Couldn't load that lesson." })
+        if (copyId) return setStatus({ kind: 'error', text: tx("Couldn't load that lesson.") })
         return setLoadFailed(true)
       }
       setShared(!copyId && data.shared)
@@ -95,8 +97,9 @@ export function LessonBuilder() {
         setClassId(data.class_id ?? '')
         setAssignedTo(new Set((data.assignments ?? []).map((a: { class_id: string }) => a.class_id)))
       }
-      setVideoInput(`https://youtu.be/${data.youtube_id}`)
-      setYoutubeId(data.youtube_id)
+      const v = lessonVideo(data)
+      setVideoInput(v ? videoLink(v) : '')
+      setVideo(v)
       setDuration(Number(data.duration_s))
       setFullscreen(data.require_fullscreen)
       setAiGrade(data.ai_grade_short)
@@ -147,40 +150,43 @@ export function LessonBuilder() {
 
   // ---- mount the preview player whenever the video changes
   useEffect(() => {
-    if (!youtubeId || !playerEl.current) return
+    if (!video || !playerEl.current) return
     let cancelled = false
     const mount = document.createElement('div')
     playerEl.current.replaceChildren(mount)
-    loadYouTubeApi()
-      .then((YT) => {
-        if (cancelled) return
-        const p = new YT.Player(mount, {
-          videoId: youtubeId,
-          playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-          events: {
+    let p: YTPlayer | null = null
+    openPlayer(mount, video, {
+      controls: true,
+      youtubeVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
             onReady: () => {
-              // getDuration() can be 0 for a moment after ready; poll briefly.
+              // getDuration() can be 0 for a moment after ready; poll briefly. (p is set right after openPlayer
+              // resolves, which can be a moment after ready fires.)
               let tries = 0
               const check = () => {
                 if (cancelled) return
-                const d = p.getDuration()
+                const d = p?.getDuration() ?? 0
                 if (d > 0) {
                   // For a live stream getDuration() is the time elapsed so far, so it keeps growing. Students could
                   // never reach the end, so check again after a moment.
                   setTimeout(() => {
                     if (cancelled) return
-                    if (p.getDuration() > d + 1) setVideoError("That's a live stream. Use the video once the stream has ended.")
+                    if ((p?.getDuration() ?? 0) > d + 1) setVideoError(tx("That's a live stream. Use the video once the stream has ended."))
                     else setDuration(Math.floor(d))
                   }, 2500)
                 } else if (++tries < 20) setTimeout(check, 250)
-                else setVideoError("Couldn't read this video's length. Live streams can't be used.")
+                else setVideoError(tx("Couldn't read this video's length. Live streams can't be used."))
               }
               check()
             },
-            onError: (e) => !cancelled && setVideoError(youTubeErrorMessage(e.data)),
-          },
-        })
-        player.current = p
+            onYouTubeError: (code) => !cancelled && setVideoError(youTubeErrorMessage(code)),
+            onError: (message) => !cancelled && setVideoError(message),
+      },
+    })
+      .then((made) => {
+        if (cancelled) return made.destroy()
+        p = made
+        player.current = made
       })
       .catch((e: Error) => !cancelled && setVideoError(e.message))
     return () => {
@@ -188,7 +194,9 @@ export function LessonBuilder() {
       player.current?.destroy()
       player.current = null
     }
-  }, [youtubeId, loading])
+    // video is compared by value: a new object for the same link must not remount the player.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video && videoLink(video), loading])
 
   const touch = () => {
     rev.current++
@@ -198,14 +206,12 @@ export function LessonBuilder() {
 
   const loadVideo = () => {
     if (!videoInput.trim()) return // blurring an empty field isn't an error
-    const vid = parseYouTubeId(videoInput)
-    if (!vid && /edpuzzle\.com/i.test(videoInput))
-      return setVideoError("That's an Edpuzzle link. Oasis plays the video from YouTube: open the video on YouTube and paste that link.")
-    if (!vid) return setVideoError("That doesn't look like a YouTube link.")
-    if (vid === youtubeId) return
+    const vid = parseVideo(videoInput)
+    if (!vid) return setVideoError(videoLinkProblem(videoInput))
+    if (sameVideo(vid, video)) return
     setVideoError(null)
     setDuration(null)
-    setYoutubeId(vid)
+    setVideo(vid)
     touch()
   }
 
@@ -276,7 +282,7 @@ export function LessonBuilder() {
     setImportNote({ added: r.questions.length, needAnswer: r.questions.filter((q) => q.kind === 'mc' && q.correct_index === null).length, warnings: r.warnings })
     if (r.youtubeId) {
       setVideoInput(`https://youtu.be/${r.youtubeId}`)
-      setYoutubeId(r.youtubeId)
+      setVideo({ kind: 'youtube', id: r.youtubeId })
     }
     if (!r.questions.length) return
     setQuestions(r.questions.map(toDraft).sort((a, b) => a.at_s - b.at_s))
@@ -293,23 +299,23 @@ export function LessonBuilder() {
   // ---- save
   const problems = (): string[] => {
     const out: string[] = []
-    const vp = videoProblem(videoInput, youtubeId, duration)
+    const vp = videoProblem(videoInput, video, duration)
     if (vp) out.push(vp)
-    if (!title.trim()) out.push('Give the lesson a title.')
+    if (!title.trim()) out.push(tx("Give the lesson a title."))
     questions.forEach((q, i) => {
-      const n = `Question ${i + 1}`
-      if (parseTime(q.timeText) === null) out.push(`${n}: the time should look like 1:30.`)
-      else if (duration && q.at_s > duration) out.push(`${n}: ${formatTime(q.at_s)} is past the end of the video (${formatTime(duration)}).`)
-      if (!q.prompt.trim()) out.push(`${n}: write the question.`)
-      if (q.kind !== 'short' && q.choices.some((c) => !c.trim())) out.push(`${n}: fill in every choice or remove the empty ones.`)
-      if (q.kind === 'mc' && q.correct_index === null) out.push(`${n}: pick the right answer with the circle.`)
-      if (q.kind === 'multi' && !(q.correct_indexes ?? []).length) out.push(`${n}: tick every right answer.`)
+      const n = tx("Question {v0}", { v0: i + 1 })
+      if (parseTime(q.timeText) === null) out.push(tx("{n}: the time should look like 1:30.", { n }))
+      else if (duration && q.at_s > duration) out.push(tx("{n}: {v1} is past the end of the video ({v2}).", { n, v1: formatTime(q.at_s), v2: formatTime(duration) }))
+      if (!q.prompt.trim()) out.push(tx("{n}: write the question.", { n }))
+      if (q.kind !== 'short' && q.choices.some((c) => !c.trim())) out.push(tx("{n}: fill in every choice or remove the empty ones.", { n }))
+      if (q.kind === 'mc' && q.correct_index === null) out.push(tx("{n}: pick the right answer with the circle.", { n }))
+      if (q.kind === 'multi' && !(q.correct_indexes ?? []).length) out.push(tx("{n}: tick every right answer.", { n }))
     })
     notes.forEach((nt, i) => {
-      const n = `Note ${i + 1}`
-      if (parseTime(nt.timeText) === null) out.push(`${n}: the time should look like 1:30.`)
-      else if (duration && nt.at_s > duration) out.push(`${n}: ${formatTime(nt.at_s)} is past the end of the video.`)
-      if (!nt.body.trim()) out.push(`${n}: write the note or delete it.`)
+      const n = tx("Note {v0}", { v0: i + 1 })
+      if (parseTime(nt.timeText) === null) out.push(tx("{n}: the time should look like 1:30.", { n }))
+      else if (duration && nt.at_s > duration) out.push(tx("{n}: {v1} is past the end of the video.", { n, v1: formatTime(nt.at_s) }))
+      if (!nt.body.trim()) out.push(tx("{n}: write the note or delete it.", { n }))
     })
     return out
   }
@@ -326,7 +332,8 @@ export function LessonBuilder() {
         subject: subject.trim(),
         class_id: classId || null,
         shared,
-        youtube_id: youtubeId,
+        youtube_id: video?.kind === 'youtube' ? video.id : null,
+        video_url: video?.kind === 'file' ? video.url : null,
         duration_s: duration,
         require_fullscreen: fullscreen,
         ai_grade_short: aiGrade,
@@ -349,7 +356,7 @@ export function LessonBuilder() {
     })
     if (error) {
       setSaving(false)
-      return setStatus({ kind: 'error', text: error.message })
+      return setStatus({ kind: 'error', text: tx(error.message) })
     }
     if (isNew) {
       setSaving(false)
@@ -371,30 +378,29 @@ export function LessonBuilder() {
     setSaving(false)
     if (readErr || !qs) {
       setNeedsReload(true)
-      return setStatus({ kind: 'error', text: "Saved, but Oasis couldn't refresh the lesson. Reload the page before making more changes." })
+      return setStatus({ kind: 'error', text: tx("Saved, but Oasis couldn't refresh the lesson. Reload the page before making more changes.") })
     }
     if (rev.current !== savedRev) {
       // The form is locked while saving, so this shouldn't happen; if it does, keep the newer edits
       // and leave the lesson marked unsaved rather than overwrite them with the server copy.
-      return setStatus({ kind: 'error', text: 'Saved, but you changed something while it was saving. Save again to keep those changes.' })
+      return setStatus({ kind: 'error', text: tx("Saved, but you changed something while it was saving. Save again to keep those changes.") })
     }
     setQuestions(qs.map((q) => toDraft({ ...q, at_s: Number(q.at_s), choices: q.choices ?? [], correct_indexes: q.correct_indexes ?? [] })))
     setDirty(false)
     setStatus({ kind: 'ok', text: 'Saved.' })
   }
 
-  if (loading) return <p className="muted center">Loading…</p>
+  if (loading) return <p className="muted center">{tx("Loading…")}</p>
   if (loadFailed)
     return (
       <main className="page builder">
         <header className="bar">
-          <Link to="/teacher">← Back</Link>
-          <strong>Edit lesson</strong>
+          <Link to="/teacher">{tx("← Back")}</Link>
+          <strong>{tx("Edit lesson")}</strong>
         </header>
         <p className="error" role="alert">
-          Couldn't open that lesson. It may have been deleted, the link may be wrong, or it belongs to another teacher.
-        </p>
-        <p><Link className="button" to="/teacher">Back to your lessons</Link></p>
+          {tx("Couldn't open that lesson. It may have been deleted, the link may be wrong, or it belongs to another teacher.")}</p>
+        <p><Link className="button" to="/teacher">{tx("Back to your lessons")}</Link></p>
       </main>
     )
 
@@ -405,20 +411,18 @@ export function LessonBuilder() {
           to="/teacher"
           onClick={(e) => {
             // beforeunload only covers closing the tab; in-app navigation needs its own check
-            if (dirty && !window.confirm('You have unsaved changes. Leave without saving?')) e.preventDefault()
+            if (dirty && !window.confirm(tx("You have unsaved changes. Leave without saving?"))) e.preventDefault()
           }}
         >
-          ← Back
-        </Link>
-        <strong>{isNew ? 'New lesson' : 'Edit lesson'}</strong>
+          {tx("← Back")}</Link>
+        <strong>{isNew ? tx("New lesson") : tx("Edit lesson")}</strong>
         {!isNew && !needsReload && (
-          <button onClick={() => setAssignOpen(true)} disabled={saving || dirty} title={dirty ? 'Save your changes first' : undefined}>
-            Assign…
-          </button>
+          <button onClick={() => setAssignOpen(true)} disabled={saving || dirty} title={dirty ? tx("Save your changes first") : undefined}>
+            {tx("Assign…")}</button>
         )}
         {needsReload
-          ? <button className="primary" onClick={() => window.location.reload()}>Reload</button>
-          : <button className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : isNew ? 'Save and assign' : 'Save'}</button>}
+          ? <button className="primary" onClick={() => window.location.reload()}>{tx("Reload")}</button>
+          : <button className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : isNew ? tx("Save and assign") : tx("Save")}</button>}
       </header>
       {assignOpen && id && myClasses && (
         <AssignDialog
@@ -440,8 +444,8 @@ export function LessonBuilder() {
       {importNote && (
         <div role="status" className="card stack small">
           <p className={importNote.added ? 'ok' : 'error'}>
-            {importNote.added ? `Brought over ${importNote.added} question${importNote.added === 1 ? '' : 's'} from your Edpuzzle page. Check every question before you save.` : 'No questions found on that Edpuzzle page.'}
-            {importNote.needAnswer > 0 && ` ${importNote.needAnswer} need you to pick the right answer (marked in red).`}
+            {importNote.added ? txn(importNote.added, 'Brought over {n} question from your Edpuzzle page. Check every question before you save.', 'Brought over {n} questions from your Edpuzzle page. Check every question before you save.') : tx("No questions found on that Edpuzzle page.")}
+            {importNote.needAnswer > 0 && tx(" {needAnswer} need you to pick the right answer (marked in red).", { needAnswer: importNote.needAnswer })}
           </p>
           {importNote.warnings.length > 0 && <ul className="muted">{importNote.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
         </div>
@@ -452,57 +456,52 @@ export function LessonBuilder() {
       <div className="builder-grid">
       <section className="stack builder-media">
         <label>
-          YouTube link
-          <span className="row">
+          {tx("Video link")}<span className="row">
             <input className="text grow" value={videoInput} onChange={(e) => setVideoInput(e.target.value)} onBlur={loadVideo}
               onKeyDown={(e) => e.key === 'Enter' && loadVideo()} placeholder="https://www.youtube.com/watch?v=…" />
-            <button onClick={loadVideo}>Load</button>
+            <button onClick={loadVideo}>{tx("Load")}</button>
           </span>
+          <span className="muted small">{tx("A YouTube link, or a link to a video file (")}{VIDEO_FILE_TYPES}{tx(") from ")}{ALLOWED_VIDEO_SITES}.</span>
         </label>
         {videoError && <p className="error">{videoError}</p>}
-        <div ref={playerEl} className="video" hidden={!youtubeId} />
-        {duration !== null && <p className="muted small">Video length {formatTime(duration)}</p>}
+        <div ref={playerEl} className="video" hidden={!video} />
+        {duration !== null && <p className="muted small">{tx("Video length ")}{formatTime(duration)}</p>}
         <div className="builder-settings stack">
           <label>
-            Title
-            <input className="text" value={title} maxLength={200} onChange={(e) => { setTitle(e.target.value); touch() }} />
+            {tx("Title")}<input className="text" value={title} maxLength={200} onChange={(e) => { setTitle(e.target.value); touch() }} />
           </label>
           <label>
-            Class
-            <select value={classId} onChange={(e) => { setClassId(e.target.value); touch() }} disabled={myClasses === null}>
-              <option value="">{myClasses?.length === 0 ? 'No classes yet (connect Google Classroom)' : 'Choose a class…'}</option>
+            {tx("Class")}<select value={classId} onChange={(e) => { setClassId(e.target.value); touch() }} disabled={myClasses === null}>
+              <option value="">{myClasses?.length === 0 ? tx("No classes yet (connect Google Classroom)") : tx("Choose a class…")}</option>
               {(myClasses ?? []).map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-              {classId && myClasses && !myClasses.some((c) => c.id === classId) && <option value={classId}>A class you no longer teach</option>}
+              {classId && myClasses && !myClasses.some((c) => c.id === classId) && <option value={classId}>{tx("A class you no longer teach")}</option>}
             </select>
           </label>
           <label className="check">
             <input type="checkbox" checked={fullscreen} onChange={(e) => { setFullscreen(e.target.checked); touch() }} />
-            Students must watch fullscreen (pauses and flags them if they leave)
-          </label>
+            {tx("Students must watch fullscreen (pauses and flags them if they leave)")}</label>
           <label className="check">
             <input type="checkbox" checked={aiGrade} onChange={(e) => { setAiGrade(e.target.checked); touch() }} />
-            Suggest grades for short answers with AI (you can always change them)
-          </label>
+            {tx("Suggest grades for short answers with AI (you can always change them)")}</label>
           <label className="check">
             <input type="checkbox" checked={showFeedback} onChange={(e) => { setShowFeedback(e.target.checked); touch() }} />
-            Tell students right away if a choice answer was right (turn off for a quiz: classmates could share answers)
-          </label>
+            {tx("Tell students right away if a choice answer was right (turn off for a quiz: classmates could share answers)")}</label>
         </div>
       </section>
 
       <section>
         <div className="section-head">
-          <h2>Questions <span className="count">{questions.length}</span></h2>
+          <h2>{tx("Questions ")}<span className="count">{questions.length}</span></h2>
           <span className="row">
-            <button onClick={() => addQuestion('mc')} disabled={!duration}>+ Multiple choice here</button>
-            <button onClick={() => addQuestion('multi')} disabled={!duration}>+ Multi-select here</button>
-            <button onClick={() => addQuestion('short')} disabled={!duration}>+ Short answer here</button>
-            <button onClick={addNote} disabled={!duration}>+ Note here</button>
+            <button onClick={() => addQuestion('mc')} disabled={!duration}>{tx("+ Multiple choice here")}</button>
+            <button onClick={() => addQuestion('multi')} disabled={!duration}>{tx("+ Multi-select here")}</button>
+            <button onClick={() => addQuestion('short')} disabled={!duration}>{tx("+ Short answer here")}</button>
+            <button onClick={addNote} disabled={!duration}>{tx("+ Note here")}</button>
           </span>
         </div>
-        <p className="muted small">Pause the video where you want a question, then add it. Students can't skip past a question until they answer it.</p>
+        <p className="muted small">{tx("Pause the video where you want a question, then add it. Students can't skip past a question until they answer it.")}</p>
 
         <AiDraftPanel
           durationS={duration}
@@ -521,7 +520,7 @@ export function LessonBuilder() {
               <div className="row">
                 <strong>{i + 1}.</strong>
                 <input
-                  aria-label="Time"
+                  aria-label={tx("Time")}
                   className="text time"
                   value={q.timeText}
                   onChange={(e) => {
@@ -531,29 +530,28 @@ export function LessonBuilder() {
                   onBlur={sortByTime}
                 />
                 <button className="small" onClick={() => { const t = now(); update(q.key, { at_s: t, timeText: formatTime(t) }); sortByTime() }}>
-                  Use current time
-                </button>
-                <button className="small" onClick={() => player.current?.seekTo(q.at_s, true)}>Jump to</button>
+                  {tx("Use current time")}</button>
+                <button className="small" onClick={() => player.current?.seekTo(q.at_s, true)}>{tx("Jump to")}</button>
                 <select
-                  aria-label="Question type"
+                  aria-label={tx("Question type")}
                   value={q.kind}
                   onChange={(e) => {
                     const kind = e.target.value as DraftQuestion['kind']
                     update(q.key, switchKind(q, kind))
                   }}
                 >
-                  <option value="mc">Multiple choice</option>
-                  <option value="multi">Multi-select</option>
-                  <option value="short">Short answer</option>
+                  <option value="mc">{tx("Multiple choice")}</option>
+                  <option value="multi">{tx("Multi-select")}</option>
+                  <option value="short">{tx("Short answer")}</option>
                 </select>
-                <button className="small danger" onClick={() => remove(q.key)}>Delete</button>
+                <button className="small danger" onClick={() => remove(q.key)}>{tx("Delete")}</button>
               </div>
-              <textarea aria-label="Question" rows={2} value={q.prompt} maxLength={2000} onChange={(e) => update(q.key, { prompt: e.target.value })} placeholder="Type the question" />
+              <textarea aria-label={tx("Question")} rows={2} value={q.prompt} maxLength={2000} onChange={(e) => update(q.key, { prompt: e.target.value })} placeholder={tx("Type the question")} />
               {q.kind === 'short' && (
                 <label className="small">
-                  Expected answer <span className="muted">(optional, students never see it{aiGrade ? '; AI grades against it' : ''})</span>
+                  {tx("Expected answer ")}<span className="muted">{tx("(optional, students never see it")}{aiGrade ? '; AI grades against it' : ''})</span>
                   <textarea rows={2} maxLength={1000} value={q.rubric ?? ''} onChange={(e) => update(q.key, { rubric: e.target.value })}
-                    placeholder="e.g. Mitochondria make energy (ATP) for the cell. Accept any answer that mentions energy." />
+                    placeholder={tx("e.g. Mitochondria make energy (ATP) for the cell. Accept any answer that mentions energy.")} />
                 </label>
               )}
               {q.kind !== 'short' && (
@@ -561,11 +559,11 @@ export function LessonBuilder() {
                   {q.choices.map((c, ci) => (
                     <div key={ci} className="row">
                       {q.kind === 'mc' ? (
-                        <input type="radio" name={`correct-${q.key}`} aria-label={`Choice ${ci + 1} is correct`} checked={q.correct_index === ci} onChange={() => update(q.key, { correct_index: ci })} />
+                        <input type="radio" name={`correct-${q.key}`} aria-label={tx("Choice {v0} is correct", { v0: ci + 1 })} checked={q.correct_index === ci} onChange={() => update(q.key, { correct_index: ci })} />
                       ) : (
                         <input
                           type="checkbox"
-                          aria-label={`Choice ${ci + 1} is correct`}
+                          aria-label={tx("Choice {v0} is correct", { v0: ci + 1 })}
                           checked={(q.correct_indexes ?? []).includes(ci)}
                           onChange={(e) => {
                             const set = new Set(q.correct_indexes ?? [])
@@ -575,21 +573,20 @@ export function LessonBuilder() {
                           }}
                         />
                       )}
-                      <input className="text grow" value={c} onChange={(e) => update(q.key, { choices: q.choices.map((x, j) => (j === ci ? e.target.value : x)) })} placeholder={`Choice ${String.fromCharCode(65 + ci)}`} />
+                      <input className="text grow" value={c} onChange={(e) => update(q.key, { choices: q.choices.map((x, j) => (j === ci ? e.target.value : x)) })} placeholder={tx("Choice {v0}", { v0: String.fromCharCode(65 + ci) })} />
                       {q.choices.length > 2 && (
                         // Removing a right answer never silently makes another choice right (on an assigned lesson that
                         // would re-grade every student on save). The teacher picks again.
-                        <button className="small" aria-label="Remove choice" onClick={() => update(q.key, removeChoice(q, ci))}>✕</button>
+                        <button className="small" aria-label={tx("Remove choice")} onClick={() => update(q.key, removeChoice(q, ci))}>✕</button>
                       )}
                     </div>
                   ))}
-                  {q.choices.length < 6 && <button className="small" onClick={() => update(q.key, { choices: [...q.choices, ''] })}>+ Add choice</button>}
+                  {q.choices.length < 6 && <button className="small" onClick={() => update(q.key, { choices: [...q.choices, ''] })}>{tx("+ Add choice")}</button>}
                   {q.kind === 'mc' ? (
-                    <p className={q.correct_index === null ? 'error small' : 'muted small'}>Pick the right answer with the circle.</p>
+                    <p className={q.correct_index === null ? 'error small' : 'muted small'}>{tx("Pick the right answer with the circle.")}</p>
                   ) : (
                     <p className={(q.correct_indexes ?? []).length ? 'muted small' : 'error small'}>
-                      Tick every right answer. Students get it right only if they pick exactly these.
-                    </p>
+                      {tx("Tick every right answer. Students get it right only if they pick exactly these.")}</p>
                   )}
                 </div>
               )}
@@ -599,14 +596,14 @@ export function LessonBuilder() {
 
         {notes.length > 0 && (
           <section aria-labelledby="notes-h" className="stack">
-            <h3 id="notes-h">Notes <span className="muted small">The video pauses to show each one. Not graded.</span></h3>
+            <h3 id="notes-h">{tx("Notes ")}<span className="muted small">{tx("The video pauses to show each one. Not graded.")}</span></h3>
             <ol className="cards">
               {notes.map((n, i) => (
                 <li key={n.key} className="card stack">
                   <div className="row">
-                    <strong>Note {i + 1}</strong>
+                    <strong>{tx("Note ")}{i + 1}</strong>
                     <input
-                      aria-label="Note time"
+                      aria-label={tx("Note time")}
                       className="text time"
                       value={n.timeText}
                       onChange={(e) => {
@@ -616,12 +613,11 @@ export function LessonBuilder() {
                       onBlur={sortNotes}
                     />
                     <button className="small" onClick={() => { const t = now(); updateNote(n.key, { at_s: t, timeText: formatTime(t) }); sortNotes() }}>
-                      Use current time
-                    </button>
-                    <button className="small danger" onClick={() => removeNote(n.key)}>Delete</button>
+                      {tx("Use current time")}</button>
+                    <button className="small danger" onClick={() => removeNote(n.key)}>{tx("Delete")}</button>
                   </div>
-                  <textarea aria-label="Note" rows={2} maxLength={1000} value={n.body} onChange={(e) => updateNote(n.key, { body: e.target.value })}
-                    placeholder="e.g. Look at the graph: we'll use it in class tomorrow." />
+                  <textarea aria-label={tx("Note")} rows={2} maxLength={1000} value={n.body} onChange={(e) => updateNote(n.key, { body: e.target.value })}
+                    placeholder={tx("e.g. Look at the graph: we'll use it in class tomorrow.")} />
                 </li>
               ))}
             </ol>
@@ -630,13 +626,13 @@ export function LessonBuilder() {
 
 
         <details className="card">
-          <summary>Paste a bunch of questions at once</summary>
-          <p className="muted small">One question per block. Start with the time, mark the right choice with *. No choices means short answer.</p>
+          <summary>{tx("Paste a bunch of questions at once")}</summary>
+          <p className="muted small">{tx("One question per block. Start with the time, mark the right choice with *. No choices means short answer.")}</p>
           <textarea rows={10} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder={BULK_PASTE_EXAMPLE} />
           {bulkErrors.length > 0 && (
             <ul className="error small">{bulkErrors.map((e) => <li key={e}>{e}</li>)}</ul>
           )}
-          <button onClick={addBulk} disabled={!bulkText.trim()}>Add these questions</button>
+          <button onClick={addBulk} disabled={!bulkText.trim()}>{tx("Add these questions")}</button>
         </details>
       </section>
       </div>

@@ -1,3 +1,4 @@
+import { locale, tx } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -18,7 +19,7 @@ export function Changelog() {
   useEffect(() => {
     supabase.rpc('changelog').then(({ data, error }) => {
       // On failure show only the error, not "Nothing here yet" under it.
-      if (error) setError(`Couldn't load the changelog: ${error.message}`)
+      if (error) setError(tx("Couldn't load the changelog: {message}", { message: error.message }))
       else setEntries((data as ChangelogEntry[]) ?? [])
     })
   }, [])
@@ -26,21 +27,21 @@ export function Changelog() {
     <main className="page narrow">
       <header className="bar">
         <Brand />
-        <Link to="/report">Report a bug</Link>
-        {isAdmin && <Link to="/admin">Admin</Link>}
+        <Link to="/report">{tx("Report a bug")}</Link>
+        {isAdmin && <Link to="/admin">{tx("Admin")}</Link>}
         {canGoBack ? (
-          <button onClick={() => navigate(-1)}>Back</button>
+          <button onClick={() => navigate(-1)}>{tx("Back")}</button>
         ) : (
-          <Link className="button" to={home}>Back</Link>
+          <Link className="button" to={home}>{tx("Back")}</Link>
         )}
       </header>
-      <h1>What we fixed</h1>
+      <h1>{tx("What we fixed")}</h1>
       {error && <p className="error" role="alert">{error}</p>}
-      {entries && entries.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {entries && entries.length === 0 && <p className="muted">{tx("Nothing here yet.")}</p>}
       <ul className="cards">
         {entries?.map((e, i) => (
           <li key={i} className="card">
-            <span className="muted small">{new Date(e.fixed_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            <span className="muted small">{new Date(e.fixed_at).toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: 'numeric' })}</span>
             <p className="prompt">{e.note}</p>
           </li>
         ))}

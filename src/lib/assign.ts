@@ -1,10 +1,11 @@
 import { invokeFn } from './invokeFn'
 import { supabase } from './supabase'
+import { tx } from '../i18n'
 
 // Assigning a lesson to a class, and handing it to Google Classroom as an unpublished DRAFT (beta items 9 + 10).
 // Oasis never publishes in Classroom: the teacher picks a Classwork topic there and presses Assign.
 
-export const DEFAULT_INSTRUCTIONS = 'Video lesson in Oasis. Open the link, watch the whole video, and answer the questions as they come up.'
+export const DEFAULT_INSTRUCTIONS = tx("Video lesson in Oasis. Open the link, watch the whole video, and answer the questions as they come up.")
 
 export type ClassroomState = 'DRAFT' | 'PUBLISHED' | 'DELETED'
 
@@ -33,15 +34,15 @@ export function localNow(d = new Date()): string {
 type PostResult = { ok: true; coursework_id: string; state?: ClassroomState; url?: string | null; already?: boolean } | { ok: false; error: string }
 
 export function classroomError(code: string | undefined): string {
-  if (code === 'not_connected' || code === 'reconnect') return 'Connect Google Classroom in Settings, then try again.'
-  if (code === 'not_configured') return 'Oasis server setup is missing APP_ORIGIN.'
+  if (code === 'not_connected' || code === 'reconnect') return tx("Connect Google Classroom in Settings, then try again.")
+  if (code === 'not_configured') return tx("Oasis server setup is missing APP_ORIGIN.")
   return code ?? ''
 }
 
 /** Creates the Classroom draft for an Oasis assignment. Safe to retry: the server reuses an existing draft. */
 export async function makeClassroomDraft(assignmentId: string): Promise<{ ok: true; state: ClassroomState; url: string | null } | { ok: false; message: string }> {
   const { data, error } = await invokeFn<PostResult>('classroom', { action: 'post', assignment_id: assignmentId })
-  if (error || !data) return { ok: false, message: error?.message ?? "Couldn't reach Oasis." }
+  if (error || !data) return { ok: false, message: error?.message ?? tx("Couldn't reach Oasis.") }
   if (!data.ok) return { ok: false, message: classroomError(data.error) }
   return { ok: true, state: data.state ?? 'PUBLISHED', url: data.url ?? null }
 }
@@ -52,7 +53,7 @@ export async function checkClassroomPost(assignmentId: string): Promise<{ ok: tr
     action: 'post_status',
     assignment_id: assignmentId,
   })
-  if (error || !data) return { ok: false, message: error?.message ?? "Couldn't reach Oasis." }
+  if (error || !data) return { ok: false, message: error?.message ?? tx("Couldn't reach Oasis.") }
   if (!data.ok) return { ok: false, message: classroomError(data.error) }
   return data
 }

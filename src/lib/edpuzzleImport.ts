@@ -1,6 +1,7 @@
 import { parseTime } from './time'
 import { parseYouTubeId } from './youtube'
 import type { DraftQuestion } from './bulkPaste'
+import { tx } from '../i18n'
 
 /**
  * Edpuzzle import, the legit way.
@@ -26,12 +27,7 @@ export type ImportResult = {
   sawEdpuzzleLink: boolean
 }
 
-export const EDPUZZLE_IMPORT_EXAMPLE = `0:45 What is the main source of energy for plants?
-Water
-The sun ✓
-Soil
-
-2:15 Explain in your own words why leaves are green.`
+export const EDPUZZLE_IMPORT_EXAMPLE = tx("0:45 What is the main source of energy for plants?\nWater\nThe sun ✓\nSoil\n\n2:15 Explain in your own words why leaves are green.")
 
 const MAX_CHOICES = 6
 const MAX_PROMPT = 2000
@@ -139,23 +135,23 @@ export function parseEdpuzzlePaste(text: string): ImportResult {
     if (q) questions.push(q)
   }
 
-  if (!blocks.length) warnings.push('No timestamps found. Each question needs its time, like "1:30", on or just above it.')
+  if (!blocks.length) warnings.push(tx("No timestamps found. Each question needs its time, like \"1:30\", on or just above it."))
   if (sawEdpuzzleLink && !youtubeId)
-    warnings.push("That's an Edpuzzle link, not a YouTube link. Open the video on YouTube and paste that link instead.")
+    warnings.push(tx("That's an Edpuzzle link, not a YouTube link. Open the video on YouTube and paste that link instead."))
 
   questions.sort((a, b) => a.at_s - b.at_s)
   return { questions, warnings, youtubeId, sawEdpuzzleLink }
 }
 
 function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
-  const where = `Question at ${fmt(b.at)}`
+  const where = tx("Question at {v0}", { v0: fmt(b.at) })
   let kindHint: 'mc' | 'short' | null = null
   let answer: string | null = null
   const lines: string[] = []
 
   for (const l of b.lines) {
     if (NOTE_LABEL.test(l)) {
-      warnings.push(`${fmt(b.at)}: skipped an Edpuzzle note. Oasis only has questions.`)
+      warnings.push(tx("{v0}: skipped an Edpuzzle note. Oasis only has questions.", { v0: fmt(b.at) }))
       return null
     }
     if (OPEN_LABEL.test(l)) kindHint = 'short'
@@ -170,7 +166,7 @@ function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
   }
 
   if (!lines.length) {
-    warnings.push(`${where} had no question text, so it was skipped.`)
+    warnings.push(tx("{where} had no question text, so it was skipped.", { where }))
     return null
   }
 
@@ -182,7 +178,7 @@ function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
     promptLines = lines
     const q = lines.findIndex((l) => /\?\s*$/.test(l))
     if (q !== -1 && q < lines.length - 1)
-      warnings.push(`${where}: kept ${lines.length - 1 - q} line(s) after the question mark as question text. Delete them if they're page text.`)
+      warnings.push(tx("{where}: kept {v1} line(s) after the question mark as question text. Delete them if they're page text.", { where, v1: lines.length - 1 - q }))
   } else if (firstMarked > 0) {
     promptLines = lines.slice(0, firstMarked)
     choiceLines = lines.slice(firstMarked)
@@ -202,18 +198,18 @@ function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
     // One line after the question isn't a multiple choice question; keep it as part of the question.
     promptLines = [...promptLines, ...choiceLines]
     choiceLines = []
-    warnings.push(`${where}: one line after the question looked like a lone choice, so it was kept as question text. Check it.`)
+    warnings.push(tx("{where}: one line after the question looked like a lone choice, so it was kept as question text. Check it.", { where }))
   }
 
   let prompt = promptLines.join('\n').trim()
   if (prompt.length > MAX_PROMPT) {
     prompt = prompt.slice(0, MAX_PROMPT)
-    warnings.push(`${where}: the question was too long and was cut to ${MAX_PROMPT} characters.`)
+    warnings.push(tx("{where}: the question was too long and was cut to {MAX_PROMPT} characters.", { where, MAX_PROMPT }))
   }
-  if (lines.length > 12) warnings.push(`${where} picked up ${lines.length} lines. Some of it may be page text, not the question.`)
+  if (lines.length > 12) warnings.push(tx("{where} picked up {length} lines. Some of it may be page text, not the question.", { where, length: lines.length }))
 
   if (!choiceLines.length) {
-    if (kindHint === 'mc') warnings.push(`${where}: Edpuzzle called this multiple choice but no choices came through. It's short answer for now.`)
+    if (kindHint === 'mc') warnings.push(tx("{where}: Edpuzzle called this multiple choice but no choices came through. It's short answer for now.", { where }))
     return { at_s: b.at, kind: 'short', prompt, choices: [], correct_index: null }
   }
 
@@ -241,7 +237,7 @@ function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
   if (conflicting) {
     // Edpuzzle allows several right answers; Oasis grades one. Make the teacher choose.
     correct = null
-    warnings.push(`${where} had more than one right answer marked. Oasis takes one, so pick it.`)
+    warnings.push(tx("{where} had more than one right answer marked. Oasis takes one, so pick it.", { where }))
   }
 
   const empties = choices.some((c) => !c)
@@ -249,7 +245,7 @@ function parseBlock(b: Block, warnings: string[]): DraftQuestion | null {
   if (empties && correct !== null) correct = null
 
   if (choices.length > MAX_CHOICES) {
-    warnings.push(`${where} had ${choices.length} choices. Oasis allows ${MAX_CHOICES}, so the extras were dropped.`)
+    warnings.push(tx("{where} had {length} choices. Oasis allows {MAX_CHOICES}, so the extras were dropped.", { where, length: choices.length, MAX_CHOICES }))
     choices = choices.slice(0, MAX_CHOICES)
     if (correct !== null && correct >= MAX_CHOICES) correct = null
   }

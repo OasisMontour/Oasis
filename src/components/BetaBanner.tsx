@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { tx } from '../i18n'
 
 /**
  * Slim "this is a beta" strip at the top of every page.
@@ -11,10 +12,10 @@ export function BetaBanner() {
   if (pathname.startsWith('/student/assignments/')) return null
   return (
     <div className="beta-banner" role="note">
-      <span className="beta-pill">Beta</span>
-      <span>Oasis is in beta, so expect a few rough edges.</span>
+      <span className="beta-pill">{tx("Beta")}</span>
+      <span>{tx("Oasis is in beta, so expect a few rough edges.")}</span>
       {session && pathname !== '/report' && (
-        <Link to={`/report?from=${encodeURIComponent(pathname + search)}`}>Report a bug</Link>
+        <Link to={`/report?from=${encodeURIComponent(pathname + search)}`}>{tx("Report a bug")}</Link>
       )}
     </div>
   )

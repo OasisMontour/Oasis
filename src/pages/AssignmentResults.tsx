@@ -30,6 +30,7 @@ import {
   type SortKey,
 } from '../lib/results'
 import { classroomStatus, type ClassroomState } from '../lib/assign'
+import { locale, tx, txn } from '../i18n'
 
 const studentKey = (s: ResultStudent) => s.student_id ?? `email:${s.email}`
 
@@ -62,7 +63,7 @@ export function AssignmentResults() {
       if (seq !== loadSeq.current || (silent && pendingGrades.current > 0)) return
       setLoading(false)
       if (err || !res) {
-        if (!silent) setError(err?.message.includes('not your assignment') ? "This assignment doesn't exist or isn't one of yours." : "Couldn't load results. Check your connection and refresh.")
+        if (!silent) setError(err?.message.includes('not your assignment') ? tx("This assignment doesn't exist or isn't one of yours.") : tx("Couldn't load results. Check your connection and refresh."))
         return
       }
       const r = res as Results
@@ -86,7 +87,7 @@ export function AssignmentResults() {
 
   const grade = async (student: ResultStudent, questionId: string, correct: boolean) => {
     const attempt = student.attempt_id ?? (student.student_id ? attemptIds[student.student_id] : undefined)
-    if (!attempt) return setNotice("Couldn't save that grade (missing attempt). Refresh and try again.")
+    if (!attempt) return setNotice(tx("Couldn't save that grade (missing attempt). Refresh and try again."))
     const key = studentKey(student)
     const patch = (fn: (s: ResultStudent) => ResultStudent) =>
       setData((d) => d && { ...d, students: d.students.map((s) => (studentKey(s) === key ? fn(s) : s)) })
@@ -100,7 +101,7 @@ export function AssignmentResults() {
     setSavingGrades((n) => n - 1)
     if (err) {
       patch((s) => ({ ...s, answers: { ...s.answers, [questionId]: before } }))
-      setNotice(`Couldn't save the grade for ${displayName(student)}. Try again.`)
+      setNotice(tx("Couldn't save the grade for {v0}. Try again.", { v0: displayName(student) }))
       return
     }
     // The database only stores the score once the student has finished.
@@ -149,29 +150,29 @@ export function AssignmentResults() {
       | { ok: false; error: string; url?: string | null }
     >('classroom', { action: 'push_grades', assignment_id: id })
     setSending(false)
-    if (err || !res) return setNotice(`Couldn't send grades to Google Classroom. ${err?.message ?? ''}`.trim())
+    if (err || !res) return setNotice(tx("Couldn't send grades to Google Classroom. {v0}", { v0: err?.message ?? '' }).trim())
     if (!res.ok) {
       if (res.error === 'reconnect' || res.error === 'not_connected')
-        return setNotice('Google Classroom needs to be reconnected. Open Settings, connect Google Classroom, then try again.')
-      if (res.error === 'not_posted') return setNotice("This assignment isn't in Google Classroom yet. Make the Classroom draft from your dashboard first.")
+        return setNotice(tx("Google Classroom needs to be reconnected. Open Settings, connect Google Classroom, then try again."))
+      if (res.error === 'not_posted') return setNotice(tx("This assignment isn't in Google Classroom yet. Make the Classroom draft from your dashboard first."))
       if (res.error === 'not_published') {
         setCw((c) => ({ state: 'DRAFT', url: res.url ?? c.url }))
-        return setNotice("It's still a draft in Google Classroom. Pick a topic and post it there, then send grades again.")
+        return setNotice(tx("It's still a draft in Google Classroom. Pick a topic and post it there, then send grades again."))
       }
       if (res.error === 'deleted_in_classroom') {
         setCw((c) => ({ ...c, state: 'DELETED' }))
-        return setNotice('This assignment was deleted in Google Classroom, so there is nowhere to send grades. Export a CSV instead.')
+        return setNotice(tx("This assignment was deleted in Google Classroom, so there is nowhere to send grades. Export a CSV instead."))
       }
-      return setNotice(`Couldn't send grades to Google Classroom: ${res.error}`)
+      return setNotice(tx("Couldn't send grades to Google Classroom: {error}", { error: res.error }))
     }
-    let text = `Sent ${res.pushed} grade${res.pushed === 1 ? '' : 's'} to Google Classroom.`
+    let text = txn(res.pushed, 'Sent {n} grade to Google Classroom.', 'Sent {n} grades to Google Classroom.')
     const m = res.not_in_classroom.length
-    if (m) text += ` ${m} student${m === 1 ? " isn't" : "s aren't"} in the Classroom course.`
+    if (m) text += ' ' + txn(m, "{n} student isn't in the Classroom course.", "{n} students aren't in the Classroom course.")
     const g = res.needs_grading?.length ?? 0
-    if (g) text += ` Held back ${g} student${g === 1 ? '' : 's'} with short answers still to grade. Grade them here, then send again.`
+    if (g) text += ' ' + txn(g, 'Held back {n} student with short answers still to grade. Grade them here, then send again.', 'Held back {n} students with short answers still to grade. Grade them here, then send again.')
     const f = res.failed.length
     if (f) text += ` ${f} failed: ${res.failed.map((x) => x.email).join(', ')}.`
-    text += ' Press Return in Classroom for students to see their grades.'
+    text += tx(" Press Return in Classroom for students to see their grades.")
     setInfo(text)
   }
 
@@ -179,14 +180,14 @@ export function AssignmentResults() {
     if (!id || aiRunning) return
     setNotice(null)
     setInfo(null)
-    setAiRunning('Grading with AI…')
+    setAiRunning(tx("Grading with AI…"))
     const run = await runAiGrading(
       async () => {
         const { data: res, error: err } = await invokeFn<AiBatch>('ai-grade', { assignment_id: id })
         return err || !res ? null : res
       },
       (p) => {
-        setAiRunning(`Grading with AI… ${p.graded + p.unsure + p.skipped} done`)
+        setAiRunning(tx("Grading with AI… {v0} done", { v0: p.graded + p.unsure + p.skipped }))
         load(true)
       },
     )
@@ -197,20 +198,20 @@ export function AssignmentResults() {
     else setInfo(msg.text)
   }
 
-  if (loading && !data) return <main className="page results"><BackLink /><p className="muted" role="status">Loading results…</p></main>
+  if (loading && !data) return <main className="page results"><BackLink /><p className="muted" role="status">{tx("Loading results…")}</p></main>
   if (!data || !summary || !stats) {
     return (
       <main className="page results">
         <BackLink />
-        <p className="error" role="alert">{error ?? "Couldn't load results."}</p>
-        <button onClick={() => load()}>Try again</button>
+        <p className="error" role="alert">{error ?? tx("Couldn't load results.")}</p>
+        <button onClick={() => load()}>{tx("Try again")}</button>
       </main>
     )
   }
 
   const { assignment, questions, students } = data
   const aiLeft = assignment.ai_grade_short ? aiPending(students, questions) : 0
-  const due = assignment.due_at ? new Date(assignment.due_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : null
+  const due = assignment.due_at ? new Date(assignment.due_at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : null
   const sortHeader = (key: SortKey, label: string) => (
     <th aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button className="sort" onClick={() => sortBy(key)}>
@@ -231,75 +232,75 @@ export function AssignmentResults() {
         <div>
           <h1>{assignment.lesson_title}</h1>
           <p className="muted">
-            {assignment.class_name} · {due ? `Due ${due}` : 'No due date'} · {questions.length} question{questions.length === 1 ? '' : 's'}
+            {assignment.class_name} · {due ? tx("Due {due}", { due }) : tx("No due date")} · {txn(questions.length, '{n} question', '{n} questions')}
           </p>
         </div>
-        <button onClick={exportCsv} disabled={students.length === 0 || !!busy} title={busy ?? undefined}>Export CSV</button>
+        <button onClick={exportCsv} disabled={students.length === 0 || !!busy} title={busy ?? undefined}>{tx("Export CSV")}</button>
       </div>
-      {busy && savingGrades > 0 && <p className="muted small" role="status">{busy} Export and Send wait until it's done.</p>}
+      {busy && savingGrades > 0 && <p className="muted small" role="status">{busy}{tx(" Export and Send wait until it's done.")}</p>}
       {info && <p className="muted" role="status">{info}</p>}
       {notice && <p className="error" role="alert">{notice}</p>}
 
       {/* Beta item 12: the two things a teacher opens this page for, first. */}
       <div className="r-top">
         <section className="r-card" aria-labelledby="done-h">
-          <h2 id="done-h" className="r-label">Completion</h2>
+          <h2 id="done-h" className="r-label">{tx("Completion")}</h2>
           <p className="r-big">
-            {done.done}<span className="of"> / {done.total} finished</span>
+            {done.done}<span className="of"> / {done.total}{tx(" finished")}</span>
           </p>
-          <div className="r-bar" role="img" aria-label={`${summary.finished} finished, ${summary.in_progress} in progress, ${summary.not_started} not started, ${summary.not_signed_in} never signed in`}>
+          <div className="r-bar" role="img" aria-label={tx("{finished} finished, {in_progress} in progress, {not_started} not started, {not_signed_in} never signed in", { finished: summary.finished, in_progress: summary.in_progress, not_started: summary.not_started, not_signed_in: summary.not_signed_in })}>
             <span className="finished" style={{ width: seg(summary.finished) }} />
             <span className="in_progress" style={{ width: seg(summary.in_progress) }} />
             <span className="not_started" style={{ width: seg(summary.not_started) }} />
           </div>
           <ul className="r-legend small">
-            <li><span className="dot in_progress" aria-hidden="true" />{summary.in_progress} in progress</li>
-            <li><span className="dot not_started" aria-hidden="true" />{summary.not_started} not started</li>
-            <li><span className="dot not_signed_in" aria-hidden="true" />{summary.not_signed_in} never signed in</li>
+            <li><span className="dot in_progress" aria-hidden="true" />{summary.in_progress}{tx(" in progress")}</li>
+            <li><span className="dot not_started" aria-hidden="true" />{summary.not_started}{tx(" not started")}</li>
+            <li><span className="dot not_signed_in" aria-hidden="true" />{summary.not_signed_in}{tx(" never signed in")}</li>
           </ul>
           <p className="muted small">
-            Class average {summary.average === null ? '—' : formatScore(summary.average)}
+            {tx("Class average ")}{summary.average === null ? '—' : formatScore(summary.average)}
             {` (${averageHint(summary)})`}
-            {summary.leftTab > 0 && ` · ${summary.leftTab} left the video at least once`}
+            {summary.leftTab > 0 && tx(" · {leftTab} left the video at least once", { leftTab: summary.leftTab })}
           </p>
         </section>
 
         <section className={`r-card${summary.needsGrading ? ' attention' : ''}`} aria-labelledby="todo-h">
-          <h2 id="todo-h" className="r-label">Needs you</h2>
+          <h2 id="todo-h" className="r-label">{tx("Needs you")}</h2>
           <ul className="r-todo">
             {summary.needsGrading > 0 ? (
               <li>
-                <span><strong>{summary.needsGrading}</strong> short answer{summary.needsGrading === 1 ? '' : 's'} to grade</span>
+                <span>{txn(summary.needsGrading, '{n} short answer to grade', '{n} short answers to grade')}</span>
                 <span className="row">
                   <button className="small" aria-pressed={onlyToGrade} onClick={() => setOnlyToGrade((v) => !v)}>
-                    {onlyToGrade ? 'Show everyone' : 'Show these students'}
+                    {onlyToGrade ? tx("Show everyone") : tx("Show these students")}
                   </button>
                   {aiLeft > 0 && (
-                    <button className="small" onClick={gradeWithAi} disabled={!!aiRunning} title="AI suggests a grade for each short answer. You can change any of them.">
-                      {aiRunning ?? `Grade ${aiLeft} with AI`}
+                    <button className="small" onClick={gradeWithAi} disabled={!!aiRunning} title={tx("AI suggests a grade for each short answer. You can change any of them.")}>
+                      {aiRunning ?? tx("Grade {aiLeft} with AI", { aiLeft })}
                     </button>
                   )}
                 </span>
               </li>
             ) : onlyToGrade ? (
               <li>
-                <span className="muted">All graded.</span>
-                <button className="small" onClick={() => setOnlyToGrade(false)}>Show everyone</button>
+                <span className="muted">{tx("All graded.")}</span>
+                <button className="small" onClick={() => setOnlyToGrade(false)}>{tx("Show everyone")}</button>
               </li>
             ) : (
-              <li className="muted">Nothing to grade{anyFinished ? '. Choice questions are scored for you.' : ' yet.'}</li>
+              <li className="muted">{tx("Nothing to grade")}{anyFinished ? '. Choice questions are scored for you.' : ' yet.'}</li>
             )}
             {cwStatus === 'DRAFT' && (
               <li>
-                <span>Still a draft in Google Classroom, so students can't see it there.</span>
-                {cw.url && <a href={cw.url} target="_blank" rel="noreferrer">Pick a topic and post</a>}
+                <span>{tx("Still a draft in Google Classroom, so students can't see it there.")}</span>
+                {cw.url && <a href={cw.url} target="_blank" rel="noreferrer">{tx("Pick a topic and post")}</a>}
               </li>
             )}
-            {cwStatus === 'DELETED' && <li><span>Deleted in Google Classroom. Export a CSV for your gradebook.</span></li>}
+            {cwStatus === 'DELETED' && <li><span>{tx("Deleted in Google Classroom. Export a CSV for your gradebook.")}</span></li>}
             {cwStatus === 'PUBLISHED' && anyFinished && (
               <li>
-                <span>Send finished scores to Google Classroom.</span>
-                <button className="small primary" onClick={sendGrades} disabled={sending || !!busy} title={busy ?? undefined}>{sending ? 'Sending…' : 'Send grades'}</button>
+                <span>{tx("Send finished scores to Google Classroom.")}</span>
+                <button className="small primary" onClick={sendGrades} disabled={sending || !!busy} title={busy ?? undefined}>{sending ? 'Sending…' : tx("Send grades")}</button>
               </li>
             )}
           </ul>
@@ -307,26 +308,26 @@ export function AssignmentResults() {
       </div>
 
       <section>
-        <h2>Students <span className="muted small">· open a name to see every answer</span></h2>
+        <h2>{tx("Students ")}<span className="muted small">{tx("· open a name to see every answer")}</span></h2>
         {students.length === 0 ? (
-          <p className="muted">No students in this class yet. They come from Google Classroom: they appear here after the next roster sync.</p>
+          <p className="muted">{tx("No students in this class yet. They come from Google Classroom: they appear here after the next roster sync.")}</p>
         ) : (
           <div className="table-wrap">
             <table className="results-table">
               <thead>
                 <tr>
-                  {sortHeader('name', 'Student')}
-                  {sortHeader('status', 'Status')}
-                  {sortHeader('score', 'Score')}
-                  <th scope="col"><span className="sr-only">Flags</span></th>
+                  {sortHeader('name', tx("Student"))}
+                  {sortHeader('status', tx("Status"))}
+                  {sortHeader('score', tx("Score"))}
+                  <th scope="col"><span className="sr-only">{tx("Flags")}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={4} className="muted">
-                      Nothing left to grade.{' '}
-                      {onlyToGrade && <button className="small" onClick={() => setOnlyToGrade(false)}>Show everyone</button>}
+                      {tx("Nothing left to grade.")}{' '}
+                      {onlyToGrade && <button className="small" onClick={() => setOnlyToGrade(false)}>{tx("Show everyone")}</button>}
                     </td>
                   </tr>
                 )}
@@ -351,15 +352,15 @@ export function AssignmentResults() {
                         <td className="score">{formatScore(s.score)}</td>
                         <td>
                           <span className="row tags">
-                            {s.late && <span className="tag late">{s.status === 'finished' ? 'Late' : 'Past due'}</span>}
+                            {s.late && <span className="tag late">{s.status === 'finished' ? tx("Late") : tx("Past due")}</span>}
                             {s.focus_events > 0 && (
-                              <span className="tag warn" title="Switched tabs, clicked away, or left fullscreen while watching">
-                                Left the video {s.focus_events}×
+                              <span className="tag warn" title={tx("Switched tabs, clicked away, or left fullscreen while watching")}>
+                                {tx("Left the video ")}{s.focus_events}×
                               </span>
                             )}
-                            {toGrade > 0 && <span className="tag grade">{toGrade} to grade</span>}
-                            {aiGraded > 0 && <span className="tag ai" title="Graded by AI. Open to check or change.">{aiGraded} AI-graded</span>}
-                            {!s.on_roster && <span className="tag gone" title="Not on the Google Classroom roster anymore">No longer in class</span>}
+                            {toGrade > 0 && <span className="tag grade">{toGrade}{tx(" to grade")}</span>}
+                            {aiGraded > 0 && <span className="tag ai" title={tx("Graded by AI. Open to check or change.")}>{aiGraded}{tx(" AI-graded")}</span>}
+                            {!s.on_roster && <span className="tag gone" title={tx("Not on the Google Classroom roster anymore")}>{tx("No longer in class")}</span>}
                           </span>
                         </td>
                       </tr>
@@ -380,9 +381,9 @@ export function AssignmentResults() {
       </section>
 
       <details className="r-more">
-        <summary><h2>By question</h2> <span className="muted small">which questions the class missed</span></summary>
+        <summary><h2>{tx("By question")}</h2> <span className="muted small">{tx("which questions the class missed")}</span></summary>
         {questions.length === 0 ? (
-          <p className="muted">This lesson has no questions. <Link to={`/teacher/lessons/${assignment.lesson_id}`}>Add some</Link>.</p>
+          <p className="muted">{tx("This lesson has no questions. ")}<Link to={`/teacher/lessons/${assignment.lesson_id}`}>{tx("Add some")}</Link>.</p>
         ) : (
           <ol className="qstats">
             {stats.map((st, i) => {
@@ -393,13 +394,13 @@ export function AssignmentResults() {
                   <div className="qhead">
                     <span className="muted small">Q{i + 1} · {formatTime(q.at_s)} · {KIND_LABEL[q.kind]}</span>
                     <span className="pct">
-                      {st.pctCorrect === null ? <span className="muted">No answers yet</span> : <><strong>{Math.round(st.pctCorrect)}%</strong> correct</>}
+                      {st.pctCorrect === null ? <span className="muted">{tx("No answers yet")}</span> : <><strong>{Math.round(st.pctCorrect)}%</strong>{tx(" correct")}</>}
                     </span>
                   </div>
                   <p className="prompt">{q.prompt}</p>
-                  {missed && <p className="missed-note">Most students missed this one.</p>}
+                  {missed && <p className="missed-note">{tx("Most students missed this one.")}</p>}
                   {q.kind !== 'short' ? (
-                    <ul className="dist" aria-label={`Answers picked for question ${i + 1}`}>
+                    <ul className="dist" aria-label={tx("Answers picked for question {v0}", { v0: i + 1 })}>
                       {(q.choices ?? []).map((c, ci) => {
                         const n = st.choiceCounts[ci] ?? 0
                         const pct = st.answered ? (100 * n) / st.answered : 0
@@ -408,8 +409,8 @@ export function AssignmentResults() {
                           <li key={ci} className={right ? 'right' : ''}>
                             <span className="choice">
                               {choiceLetter(ci)}. {c}
-                              {right && <span className="sr-only"> (correct answer)</span>}
-                              {right && <span className="ok small" aria-hidden="true"> ✓ correct</span>}
+                              {right && <span className="sr-only">{tx(" (correct answer)")}</span>}
+                              {right && <span className="ok small" aria-hidden="true">{tx(" ✓ correct")}</span>}
                             </span>
                             <span className="meter" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
                             <span className="count small">{n}</span>
@@ -419,8 +420,8 @@ export function AssignmentResults() {
                     </ul>
                   ) : (
                     <p className="muted small">
-                      {st.answered} answered{st.graded ? ` · ${st.correct} of ${st.graded} graded correct` : ''}
-                      {st.ungraded > 0 && <> · <strong className="grade-text">{st.ungraded} to grade</strong></>}
+                      {st.answered}{tx(" answered")}{st.graded ? tx(" · {correct} of {graded} graded correct", { correct: st.correct, graded: st.graded }) : ''}
+                      {st.ungraded > 0 && <> · <strong className="grade-text">{st.ungraded}{tx(" to grade")}</strong></>}
                     </p>
                   )}
                 </li>
@@ -433,12 +434,12 @@ export function AssignmentResults() {
   )
 }
 
-const KIND_LABEL: Record<ResultQuestion['kind'], string> = { mc: 'Multiple choice', multi: 'Select all', short: 'Short answer' }
+const KIND_LABEL: Record<ResultQuestion['kind'], string> = { mc: tx("Multiple choice"), multi: tx("Select all"), short: tx("Short answer") }
 
 function BackLink({ classId, className }: { classId?: string; className?: string }) {
   return (
     <p className="back">
-      <Link to="/teacher">← Home</Link>
+      <Link to="/teacher">{tx("← Home")}</Link>
       {classId && <> · <Link to={`/teacher/classes/${classId}`}>{className}</Link></>}
     </p>
   )
@@ -449,7 +450,7 @@ function StatusCell({ s }: { s: ResultStudent }) {
     return (
       <span className="status in_progress">
         <span className="dot" aria-hidden="true" />
-        In progress · {s.progress_pct}%
+        {tx("In progress · ")}{s.progress_pct}%
         <span className="mini-bar" aria-hidden="true"><span style={{ width: `${s.progress_pct}%` }} /></span>
       </span>
     )
@@ -471,7 +472,7 @@ function StudentAnswers({
   questions: ResultQuestion[]
   onGrade: (s: ResultStudent, questionId: string, correct: boolean) => void
 }) {
-  if (questions.length === 0) return <p className="muted small">This lesson has no questions.</p>
+  if (questions.length === 0) return <p className="muted small">{tx("This lesson has no questions.")}</p>
   return (
     <ol className="answers">
       {questions.map((q, i) => {
@@ -482,7 +483,7 @@ function StudentAnswers({
             <div className="muted small">Q{i + 1} · {formatTime(q.at_s)}</div>
             <div className="prompt">{q.prompt}</div>
             {!a ? (
-              <div className="muted small">No answer yet</div>
+              <div className="muted small">{tx("No answer yet")}</div>
             ) : q.kind === 'mc' ? (
               <McAnswer q={q} response={a.response} correct={a.is_correct === true} />
             ) : q.kind === 'multi' ? (
@@ -492,25 +493,23 @@ function StudentAnswers({
                 <blockquote className="short">{a.response}</blockquote>
                 {a.ai_reason && (
                   <p className="small ai-note">
-                    <span className="tag ai">AI</span>{' '}
-                    {a.graded_by === 'ai' ? '' : a.is_correct === null ? "wasn't sure: " : 'said: '}
+                    <span className="tag ai">{tx("AI")}</span>{' '}
+                    {a.graded_by === 'ai' ? '' : a.is_correct === null ? tx("wasn't sure: ") : 'said: '}
                     {a.ai_reason}
                   </p>
                 )}
                 <div className="row grade-row">
                   <span className={`small verdict ${verdict}`}>
-                    {verdict === 'ungraded' ? 'Needs grading' : verdict === 'correct' ? '✓ Marked correct' : '✗ Marked incorrect'}
+                    {verdict === 'ungraded' ? tx("Needs grading") : verdict === 'correct' ? '✓ Marked correct' : '✗ Marked incorrect'}
                     {a.graded_by === 'ai' && ' by AI'}
                   </span>
                   {a.graded_by === 'ai' && a.is_correct !== null && (
-                    <button className="small" onClick={() => onGrade(student, q.id, a.is_correct as boolean)}>Looks right</button>
+                    <button className="small" onClick={() => onGrade(student, q.id, a.is_correct as boolean)}>{tx("Looks right")}</button>
                   )}
                   <button className="small good" aria-pressed={a.is_correct === true} onClick={() => onGrade(student, q.id, true)} disabled={a.is_correct === true}>
-                    Correct
-                  </button>
+                    {tx("Correct")}</button>
                   <button className="small bad" aria-pressed={a.is_correct === false} onClick={() => onGrade(student, q.id, false)} disabled={a.is_correct === false}>
-                    Incorrect
-                  </button>
+                    {tx("Incorrect")}</button>
                 </div>
               </>
             )}
@@ -530,8 +529,8 @@ function McAnswer({ q, response, correct }: { q: ResultQuestion; response: strin
         <span className="ok">✓ {label(picked)}</span>
       ) : (
         <>
-          <span className="error">✗ Picked {label(picked)}</span>
-          {q.correct_index !== null && <span className="muted"> · Correct: {label(q.correct_index)}</span>}
+          <span className="error">{tx("✗ Picked ")}{label(picked)}</span>
+          {q.correct_index !== null && <span className="muted">{tx(" · Correct: ")}{label(q.correct_index)}</span>}
         </>
       )}
     </div>
@@ -544,11 +543,11 @@ function MultiAnswer({ q, response, correct }: { q: ResultQuestion; response: st
   return (
     <div className="small">
       {correct ? (
-        <span className="ok">✓ Picked {choiceLetters(picked)}</span>
+        <span className="ok">{tx("✓ Picked ")}{choiceLetters(picked)}</span>
       ) : (
         <>
-          <span className="error">✗ Picked {choiceLetters(picked)}</span>
-          {key.length > 0 && <span className="muted"> · Right set: {choiceLetters(key)}</span>}
+          <span className="error">{tx("✗ Picked ")}{choiceLetters(picked)}</span>
+          {key.length > 0 && <span className="muted">{tx(" · Right set: ")}{choiceLetters(key)}</span>}
         </>
       )}
     </div>

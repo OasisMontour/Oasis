@@ -2,7 +2,7 @@
 
 **Effective:** {{EFFECTIVE_DATE}} · **Operator:** {{OPERATOR}} · **Contact:** {{CONTACT_EMAIL}}
 
-Oasis is a free tool that lets teachers turn YouTube videos into lessons with questions, and lets their students watch those lessons and answer. This policy explains what student and teacher information Oasis collects, why, who can see it, and how long we keep it.
+Oasis is a free tool that lets teachers turn YouTube videos, or video files from public sources, into lessons with questions, and lets their students watch those lessons and answer. This policy explains what student and teacher information Oasis collects, why, who can see it, and how long we keep it.
 
 **The short version:** we collect only what Oasis needs to run lessons for a school. We work for the school, the school controls its data, and we never sell it, show ads, or use it to build profiles of students. Students under 13 use Oasis with the school's permission, not by making their own accounts.
 
@@ -29,7 +29,7 @@ If the school's signed agreement with us says something different from this poli
 - Whether Google says the account is a verified teacher, the account's school domain, and how many classes it teaches. We use this only to decide whether to give the account a teacher role.
 - A Google "refresh token" so Oasis can keep rosters up to date, post assignments, and send grades when the teacher asks. We store it encrypted, and the teacher can disconnect at any time, which deletes it and revokes it with Google.
 
-**What teachers create:** lessons (title, subject, YouTube video, questions, answer choices, correct answers, and expected answers for short-answer questions), assignments, and due dates.
+**What teachers create:** lessons (title, subject, video link, questions, answer choices, correct answers, and expected answers for short-answer questions), assignments, and due dates.
 
 **What students do in a lesson:**
 
@@ -69,12 +69,15 @@ We **never**: sell or rent personal information; use it for advertising, includi
 | Supabase (database, sign-in, server functions; United States) | Stores all Oasis data | Everything in section 2 |
 | Vercel (website hosting) | Serves the Oasis website | IP address and request logs |
 | Google | Sign-in, Google Classroom, YouTube video player | Sign-in requests; for teachers who connect Classroom: assignments Oasis posts and grades the teacher sends. YouTube receives the video request from the student's browser. |
+| The website hosting a lesson's video file (only for lessons that use one) | Sends the video file | The video request from the student's browser (IP address and browser details). |
 | Cloudflare Workers AI, Groq, Cerebras (only if a teacher turns on AI grading) | Suggest a grade for a short answer | The question, the teacher's expected answer, and the student's answer. **No names, emails, or IDs.** |
 
 - **Legal reasons.** We'll disclose information if the law requires it (for example, a valid subpoena). Unless the law forbids it, we'll tell the school first so it can respond.
 - **If Oasis changes hands.** If Oasis is ever transferred to a new operator, this policy and the school's agreement go with the data, and we'll tell schools first so they can delete their data instead.
 
 **YouTube.** Lesson videos play in YouTube's embedded player, which loads from YouTube when a lesson opens. YouTube may set its own cookies and collect information under [Google's Privacy Policy](https://policies.google.com/privacy). Oasis doesn't share student names or any other student information with YouTube.
+
+**Video files from public sources.** Instead of YouTube, a teacher can use a video file hosted on government (.gov), school (.edu) and military (.mil) websites, the Internet Archive (archive.org) and Wikimedia Commons. Only those sources are allowed. The student's browser downloads the video directly from that site, so the site sees the request (like any website visit: IP address and browser details), under that site's own privacy policy. Oasis doesn't share student names or any other student information with these sites.
 
 ## 5. AI grading
 
