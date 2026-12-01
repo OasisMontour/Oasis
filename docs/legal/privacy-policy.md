@@ -37,6 +37,8 @@ If the school's signed agreement with us says something different from this poli
 - Answers they give, whether each answer was right, how it was graded (automatically, by the teacher, or by an AI suggestion the teacher can change), and their score.
 - Focus events: when a student leaves fullscreen, switches tabs, or the window loses focus during a lesson, with the time and the point in the video. Teachers see a count of these so they know a student may not have been watching. Oasis cannot see anything outside the lesson: not other tabs, not the screen, not the camera or microphone.
 
+**What students do in class games:** when a teacher hosts a game or opens a question set for practice: which games and practice sets a student played, each answer they picked, whether it was right, how fast they answered, and their points (or coins and power-ups). During a live game, the class leaderboard on the teacher's screen shows each player's first name and last initial (for example "Maria L.") with their score, so classmates can see it. No full names or emails are shown to classmates.
+
 **Usage numbers:** for each teacher and enrolled student, per day: how many times they opened Oasis and roughly how many minutes the Oasis tab was open and visible. Admins only see students' usage as totals and averages, never per student.
 
 **Bug reports:** if someone reports a problem, we keep what they wrote, the page they were on, their browser type (the "user agent"), and whether they're a teacher or student.
@@ -60,7 +62,7 @@ We **never**: sell or rent personal information; use it for advertising, includi
 ## 4. Who can see it
 
 - **Teachers** see their own lessons, and the names, emails, progress, answers, scores, and focus events of students in their own classes. Teachers can't see other teachers' classes.
-- **Students** see their own assignments, progress, and scores. They never see other students' work or the answer key.
+- **Students** see their own assignments, progress, and scores. They never see other students' work or the answer key. In a live class game, players see the top of the leaderboard (first name, last initial, and score) and the right answer once each question is over.
 - **Oasis admins** (the people who run Oasis) see teacher accounts, teacher sign-up requests, bug reports, and usage totals. Like any operator, we can technically reach the database. We only look at student-level data when we need to: to fix a problem, answer a school's request, or keep Oasis secure.
 - **Service providers** that run parts of Oasis for us, under their own security and privacy terms. They may use the data only to provide their service to us:
 
@@ -101,7 +103,7 @@ Our data retention policy:
 
 | Data | Why we keep it | When it's deleted |
 |---|---|---|
-| Accounts, classes, rosters, lessons, assignments, progress, answers, scores, focus events | To run the school's lessons and let teachers see results | When the school or teacher asks, when an account is deleted, or 30 days after the school stops using Oasis, and in any case after the end of the school year in which it was collected unless the school asks us in writing to keep it longer |
+| Accounts, classes, rosters, lessons, assignments, progress, answers, scores, focus events, game and practice results | To run the school's lessons and let teachers see results | When the school or teacher asks, when an account is deleted, or 30 days after the school stops using Oasis, and in any case after the end of the school year in which it was collected unless the school asks us in writing to keep it longer |
 | Google refresh tokens | To sync Classroom | Right away when the teacher disconnects Classroom or the account is deleted |
 | Daily usage numbers | To see whether the pilot is working | With the account, and no later than the end of the school year |
 | Bug reports | To fix problems | When the bug is fixed and no longer needed, and no later than the end of the school year. Removing an account removes the link to the reporter. |
