@@ -1,11 +1,13 @@
 -- Class games: teachers build question sets (from a lesson's multiple-choice questions, or by hand) and either
 -- host a live game that students in one of their classes join with a 6-digit code, or open the set for solo
--- practice. Modes: race (fastest right answers score most), teams (team averages), coins (earn coins, buy
+-- practice. Students can also write their own sets and host games: those are open to any signed-in student
+-- with the code (a school decision, see docs/legal), and their text passes a basic word filter. Modes: race (fastest right answers score most), teams (team averages), coins (earn coins, buy
 -- power-ups between questions).
 --
 -- Rules, same as the rest of Oasis:
 -- - Everything goes through the functions below; tables have no direct client writes.
--- - Only students enrolled in the game's class can join. Names on leaderboards are "First L.".
+-- - Teacher-hosted games: only students enrolled in the game's class can join. Student-hosted games: any
+--   signed-in student with the code. Hosts can't join their own game. Names on leaderboards are "First L.".
 -- - Scoring and timing happen here, on the server clock. A question's answer key reaches students only
 --   once the question is over (live) or after they lock in their answer (practice).
 -- - A live game copies its questions when it starts, so editing the set later never changes a game or its results.
@@ -14,7 +16,7 @@
 
 create table public.game_sets (
   id uuid primary key default gen_random_uuid(),
-  teacher_id uuid not null references public.profiles(id) on delete cascade,
+  owner_id uuid not null references public.profiles(id) on delete cascade,
   title text not null check (length(btrim(title)) between 1 and 120),
   source_lesson_id uuid references public.lessons(id) on delete set null,
   created_at timestamptz not null default now(),
@@ -42,8 +44,10 @@ create table public.game_practice (
 create table public.games (
   id uuid primary key default gen_random_uuid(),
   set_id uuid references public.game_sets(id) on delete set null,
-  teacher_id uuid not null references public.profiles(id) on delete cascade,
-  class_id uuid not null references public.classes(id) on delete cascade,
+  host_id uuid not null references public.profiles(id) on delete cascade,
+  -- The class whose students may join (teacher-hosted games). Null: any signed-in student with the code
+  -- (student-hosted games).
+  class_id uuid references public.classes(id) on delete cascade,
   code text not null check (code ~ '^[0-9]{6}$'),
   mode text not null check (mode in ('race', 'teams', 'coins')),
   team_count int check (team_count between 2 and 6),
@@ -58,7 +62,7 @@ create table public.games (
 );
 -- A code is only in use while its game is open.
 create unique index games_open_code on public.games (code) where status <> 'done';
-create index games_teacher on public.games (teacher_id, created_at desc);
+create index games_host on public.games (host_id, created_at desc);
 
 create table public.game_players (
   game_id uuid not null references public.games(id) on delete cascade,
@@ -110,24 +114,24 @@ alter table public.solo_runs enable row level security;
 revoke all on public.game_sets, public.game_questions, public.game_practice, public.games, public.game_players,
   public.game_answers, public.solo_runs from public, anon, authenticated;
 
--- The set editor reads a teacher's own sets directly. Everything else goes through the functions.
+-- The set editor reads its owner's sets directly (teachers' and students'). Everything else goes through the functions.
 grant select on public.game_sets, public.game_questions, public.game_practice to authenticated;
-create policy game_sets_owner on public.game_sets for select using (teacher_id = auth.uid() and public.is_teacher());
+create policy game_sets_owner on public.game_sets for select using (owner_id = auth.uid());
 create policy game_questions_owner on public.game_questions for select using (
-  public.is_teacher() and exists (select 1 from game_sets s where s.id = set_id and s.teacher_id = auth.uid()));
+  exists (select 1 from game_sets s where s.id = set_id and s.owner_id = auth.uid()));
 create policy game_practice_owner on public.game_practice for select using (
-  public.is_teacher() and exists (select 1 from game_sets s where s.id = set_id and s.teacher_id = auth.uid()));
+  public.is_teacher() and exists (select 1 from game_sets s where s.id = set_id and s.owner_id = auth.uid()));
 
 -- ---------------------------------------------------------------- helpers
 
 create function public.owns_game_set(s uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_teacher() and exists (select 1 from game_sets where id = s and teacher_id = auth.uid());
+  select exists (select 1 from game_sets where id = s and owner_id = auth.uid());
 $$;
 
 create function public.owns_game(g uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_teacher() and exists (select 1 from games where id = g and teacher_id = auth.uid());
+  select exists (select 1 from games where id = g and host_id = auth.uid());
 $$;
 
 -- "Maria Lopez" -> "Maria L." Leaderboards show on the classroom screen, so no full names or emails.
@@ -188,7 +192,19 @@ begin
   return jsonb_build_object('prompt', prompt, 'choices', clean, 'correct_index', ci, 'time_limit_s', lim);
 end $$;
 
--- ---------------------------------------------------------------- teacher: question sets
+-- A basic word filter for what students write (shown on other students' screens). It catches common
+-- English, Spanish and Russian swear words as whole words; it is not a substitute for supervision.
+create function public.game_text_ok(t text) returns boolean
+language sql immutable set search_path = public as $$
+  select coalesce(lower(t), '') !~* ('(^|[^[:alpha:]])(' ||
+    'fuck\w*|shit\w*|shitty|bitch\w*|cunt\w*|asshole\w*|dickhead\w*|slut\w*|whore\w*|motherfuck\w*|' ||
+    'n[i1]gg(a|er|ers|as|az)|f[a4]gg?ots?|retards?|retarded|' ||
+    'puta|putas|puto|putos|pendej\w*|cabr[oó]n|cabrones|mierda|chinga\w*|verga|joder|coño|' ||
+    'бля\w*|хуй\w*|хуе\w*|пизд\w*|ебат\w*|ебан\w*|сука|суки|мудак\w*|пидор\w*|залуп\w*' ||
+    ')($|[^[:alpha:]])');
+$$;
+
+-- ---------------------------------------------------------------- question sets (teachers and students)
 
 create function public.save_game_set(p_set jsonb, p_questions jsonb) returns uuid
 language plpgsql security definer set search_path = public as $$
@@ -197,13 +213,21 @@ declare
   t text := btrim(coalesce(p_set ->> 'title', ''));
   q jsonb;
   n int := 0;
+  student boolean;
 begin
-  if not public.is_teacher() then raise exception 'teachers only'; end if;
+  if (select role from profiles where id = auth.uid()) is null then raise exception 'sign in first'; end if;
   if t = '' or length(t) > 120 then raise exception 'give the set a title (up to 120 characters)'; end if;
   if jsonb_typeof(p_questions) is distinct from 'array' then raise exception 'questions must be an array'; end if;
   if jsonb_array_length(p_questions) > 100 then raise exception 'too many questions (max 100)'; end if;
+  student := not public.is_teacher();
+  if student and not (public.game_text_ok(t) and public.game_text_ok(p_questions::text)) then
+    raise exception 'please keep it school-appropriate: remove the bad language and try again';
+  end if;
   if sid is null then
-    insert into game_sets (teacher_id, title) values (auth.uid(), t) returning id into sid;
+    if student and (select count(*) from game_sets where owner_id = auth.uid()) >= 50 then
+      raise exception 'you have 50 question sets already. Delete one to make a new one';
+    end if;
+    insert into game_sets (owner_id, title) values (auth.uid(), t) returning id into sid;
   else
     if not public.owns_game_set(sid) then raise exception 'not your question set'; end if;
     update game_sets set title = t, updated_at = now() where id = sid;
@@ -228,7 +252,7 @@ begin
   if not public.is_teacher() then raise exception 'teachers only'; end if;
   select * into l from lessons where id = p_lesson;
   if l.id is null or not (public.owns_lesson(l.id) or l.shared) then raise exception 'lesson not found'; end if;
-  insert into game_sets (teacher_id, title, source_lesson_id) values (auth.uid(), left(l.title, 120), l.id) returning id into sid;
+  insert into game_sets (owner_id, title, source_lesson_id) values (auth.uid(), left(l.title, 120), l.id) returning id into sid;
   insert into game_questions (set_id, position, prompt, choices, correct_index)
   select sid, row_number() over (order by q.at_s, q.position), left(q.prompt, 500), q.choices, q.correct_index
   from questions q
@@ -247,6 +271,7 @@ end $$;
 create function public.set_game_practice(p_set uuid, p_class uuid, p_on boolean) returns void
 language plpgsql security definer set search_path = public as $$
 begin
+  if not public.is_teacher() then raise exception 'teachers only'; end if;
   if not public.owns_game_set(p_set) then raise exception 'not your question set'; end if;
   if not public.teaches_class(p_class) then raise exception 'that class is not one of yours'; end if;
   if p_on then
@@ -256,8 +281,10 @@ begin
   end if;
 end $$;
 
--- ---------------------------------------------------------------- teacher: hosting
+-- ---------------------------------------------------------------- hosting (teachers and students)
 
+-- Teachers host for one of their classes. Students host with no class (p_class is ignored): anyone signed in
+-- with the code can join.
 create function public.create_game(p_set uuid, p_class uuid, p_mode text, p_teams int default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -268,7 +295,14 @@ declare
   tries int := 0;
 begin
   if not public.owns_game_set(p_set) then raise exception 'not your question set'; end if;
-  if not public.teaches_class(p_class) then raise exception 'that class is not one of yours'; end if;
+  if public.is_teacher() then
+    if p_class is null or not public.teaches_class(p_class) then raise exception 'that class is not one of yours'; end if;
+  else
+    p_class := null;
+    if (select count(*) from games where host_id = auth.uid() and created_at > now() - interval '1 hour') >= 20 then
+      raise exception 'that is a lot of games! Wait a bit before hosting another';
+    end if;
+  end if;
   if p_mode not in ('race', 'teams', 'coins') then raise exception 'unknown game mode'; end if;
   if p_mode = 'teams' and (p_teams is null or p_teams not between 2 and 6) then raise exception 'pick 2 to 6 teams'; end if;
   select * into s from game_sets where id = p_set;
@@ -276,13 +310,13 @@ begin
                                       'time_limit_s', time_limit_s) order by position)
     into qs from game_questions where set_id = p_set;
   if qs is null then raise exception 'add at least one question first'; end if;
-  -- One open game per teacher: starting a new one ends the old one.
-  update games set status = 'done', ended_at = now() where teacher_id = auth.uid() and status <> 'done';
+  -- One open game per host: starting a new one ends the old one.
+  update games set status = 'done', ended_at = now() where host_id = auth.uid() and status <> 'done';
   loop
     tries := tries + 1;
     c := lpad((floor(random() * 1000000))::int::text, 6, '0');
     begin
-      insert into games (set_id, teacher_id, class_id, code, mode, team_count, title, questions)
+      insert into games (set_id, host_id, class_id, code, mode, team_count, title, questions)
       values (p_set, auth.uid(), p_class, c, p_mode, case when p_mode = 'teams' then p_teams end, s.title, qs)
       returning id into gid;
       exit;
@@ -386,7 +420,8 @@ begin
   if (select role from profiles where id = auth.uid()) is distinct from 'student' then raise exception 'students only'; end if;
   select * into g from games where code = btrim(p_code) and status <> 'done' order by created_at desc limit 1;
   if g.id is null or not public.game_is_open(g) then raise exception 'no game with that code'; end if;
-  if not public.enrolled_in(g.class_id) then raise exception 'this game is for another class'; end if;
+  if g.host_id = auth.uid() then raise exception 'you are hosting this game, so you can''t play in it'; end if;
+  if g.class_id is not null and not public.enrolled_in(g.class_id) then raise exception 'this game is for another class'; end if;
   if exists (select 1 from game_players where game_id = g.id and student_id = auth.uid()) then return g.id; end if;
   if (select count(*) from game_players where game_id = g.id) >= 200 then raise exception 'this game is full'; end if;
   select public.game_display_name(name) into nm from profiles where id = auth.uid();
@@ -570,7 +605,7 @@ end $$;
 create function public.practice_results(p_set uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
-  if not public.owns_game_set(p_set) then raise exception 'not your question set'; end if;
+  if not public.is_teacher() or not public.owns_game_set(p_set) then raise exception 'not your question set'; end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('name', pr.name, 'email', pr.email, 'runs', x.runs, 'best', x.best,
                                         'best_right', x.best_right, 'last', x.last) order by pr.name)
@@ -585,7 +620,7 @@ end $$;
 
 -- ---------------------------------------------------------------- privileges
 
-revoke all on function public.owns_game_set(uuid), public.owns_game(uuid), public.game_display_name(text),
+revoke all on function public.owns_game_set(uuid), public.owns_game(uuid), public.game_text_ok(text), public.game_display_name(text),
   public.game_points(boolean, numeric, int), public.game_is_open(games), public.game_ms_left(games),
   public.game_check_question(jsonb, int), public.game_board(games, int), public.game_teams(games),
   public.solo_question(solo_runs),
@@ -603,7 +638,7 @@ grant execute on function
   public.solo_start(uuid), public.solo_answer(uuid, int, int), public.practice_results(uuid)
   to authenticated;
 -- Internal helpers: callable only from the functions above.
-revoke all on function public.owns_game_set(uuid), public.owns_game(uuid), public.game_display_name(text),
+revoke all on function public.owns_game_set(uuid), public.owns_game(uuid), public.game_text_ok(text), public.game_display_name(text),
   public.game_points(boolean, numeric, int), public.game_is_open(games), public.game_ms_left(games),
   public.game_check_question(jsonb, int), public.game_board(games, int), public.game_teams(games),
   public.solo_question(solo_runs)

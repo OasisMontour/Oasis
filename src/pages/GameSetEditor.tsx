@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { TeacherBar } from '../components/TeacherBar'
+import { GamesShell } from '../components/GamesShell'
+import { useGamesBase } from '../lib/useGamesBase'
 import { supabase } from '../lib/supabase'
 import { api, blankSetQuestion, CHOICE_SHAPES, gameError, MAX_CHOICES, removeSetChoice, setProblems, TIME_LIMITS, type SetQuestion } from '../lib/games'
 import { tx, txn } from '../i18n'
@@ -10,6 +11,7 @@ import '../games.css'
 export function GameSetEditor() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const base = useGamesBase()
   const [title, setTitle] = useState('')
   const [questions, setQuestions] = useState<SetQuestion[]>(id ? [] : [blankSetQuestion()])
   const [loading, setLoading] = useState(Boolean(id))
@@ -68,7 +70,7 @@ export function GameSetEditor() {
       const sid = await api.saveSet({ id, title: title.trim() }, questions)
       setDirty(false)
       setStatus({ kind: 'ok', text: tx('Saved.') })
-      if (!id) navigate(`/teacher/games/sets/${sid}`, { replace: true })
+      if (!id) navigate(`${base}/sets/${sid}`, { replace: true })
     } catch (e) {
       setStatus({ kind: 'error', text: gameError(e as Error) })
     } finally {
@@ -78,17 +80,15 @@ export function GameSetEditor() {
 
   if (missing)
     return (
-      <main className="page narrow">
-        <TeacherBar />
-        <p className="error" role="alert">{tx("Couldn't open that question set. It may have been deleted, or it belongs to another teacher.")}</p>
-        <Link className="button" to="/teacher/games">{tx('Back to games')}</Link>
-      </main>
+      <GamesShell>
+        <p className="error" role="alert">{tx("Couldn't open that question set. It may have been deleted, or it belongs to someone else.")}</p>
+        <Link className="button" to={base}>{tx('Back to games')}</Link>
+      </GamesShell>
     )
 
   return (
-    <main className="page narrow">
-      <TeacherBar />
-      <p className="crumbs"><Link to="/teacher/games">{tx('← Games')}</Link></p>
+    <GamesShell>
+      <p className="crumbs"><Link to={base}>{tx('← Games')}</Link></p>
       <div className="dash-head">
         <h1>{id ? tx('Edit question set') : tx('New question set')}</h1>
         <button className="primary" onClick={save} disabled={saving || loading}>{saving ? tx('Saving…') : tx('Save')}</button>
@@ -121,7 +121,7 @@ export function GameSetEditor() {
           </div>
         </div>
       )}
-    </main>
+    </GamesShell>
   )
 }
 

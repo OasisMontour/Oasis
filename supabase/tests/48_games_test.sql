@@ -42,7 +42,7 @@ select tests.ok(tests.throws($$select save_game_set('{"id":"$$ || :'sid' || $$",
 select tests.ok(tests.throws($$select delete_game_set('$$ || :'sid' || $$')$$), 'or delete it');
 select tests.become('00000000-0000-0000-0000-0000000000b1');
 select tests.ok((select count(*) from game_questions) = 0, 'students cannot read question sets (answer keys)');
-select tests.ok(tests.throws($$select save_game_set('{"title":"x"}', '[]')$$), 'students cannot make sets');
+select tests.ok(tests.throws($$select game_set_from_lesson('20000000-0000-0000-0000-000000000001')$$), 'students cannot copy lessons (answer keys)');
 commit;
 
 -- ---------------------------------------------------------------- live race
@@ -189,6 +189,43 @@ select tests.become('00000000-0000-0000-0000-0000000000a2');
 select tests.ok(tests.throws($$select practice_results('$$ || :'sid' || $$')$$), 'other teachers cannot');
 commit;
 
+-- ---------------------------------------------------------------- students make sets and host
+select tests.ok(game_text_ok('Plants make food by photosynthesis') and game_text_ok('барсука') and game_text_ok('putamen and cono')
+  and game_text_ok('Moby Dick') and game_text_ok('fire retardant'), 'word filter lets normal school words through');
+select tests.ok(not game_text_ok('what the fuck') and not game_text_ok('Shit!') and not game_text_ok('ты сука')
+  and not game_text_ok('pendejo'), 'word filter catches swearing (English, Spanish, Russian)');
+begin;
+set local role authenticated;
+select tests.become('00000000-0000-0000-0000-0000000000b1');
+select save_game_set('{"title":"My quiz"}', '[{"prompt":"2+2?","choices":["3","4"],"correct_index":1}]') as ssid \gset
+select tests.ok((select count(*) from game_questions where set_id = :'ssid') = 1, 'a student can make a set and read it back');
+select tests.ok(tests.throws($$select save_game_set('{"title":"oh shit"}', '[{"prompt":"q","choices":["a","b"],"correct_index":0}]')$$), 'students'' titles are filtered');
+select tests.ok(tests.throws($$select save_game_set('{"title":"ok"}', '[{"prompt":"q","choices":["a","fuck"],"correct_index":0}]')$$), 'and their choices');
+select tests.ok(tests.throws($$select set_game_practice('$$ || :'ssid' || $$', '10000000-0000-0000-0000-000000000001', true)$$), 'students cannot open practice in a class');
+select tests.become('00000000-0000-0000-0000-0000000000b2');
+select tests.ok((select count(*) from game_sets where id = :'ssid') = 0, 'other students cannot see it');
+select tests.ok(tests.throws($$select create_game('$$ || :'ssid' || $$', null, 'race')$$), 'or host it');
+select tests.become('00000000-0000-0000-0000-0000000000b1');
+select create_game(:'ssid', '10000000-0000-0000-0000-000000000001', 'race') as sg \gset
+select (:'sg'::jsonb ->> 'id') as sgid, (:'sg'::jsonb ->> 'code') as scode \gset
+select tests.ok(tests.throws($$select join_game('$$ || :'scode' || $$')$$), 'the host cannot play in their own game');
+select tests.ok(game_host_state(:'sgid') ->> 'status' = 'lobby', 'the student host sees the host screen');
+select tests.become('00000000-0000-0000-0000-0000000000b3');
+select tests.ok(join_game(:'scode') = :'sgid'::uuid, 'a student from another class can join a student-hosted game');
+select tests.become('00000000-0000-0000-0000-0000000000a2');
+select tests.ok(tests.throws($$select join_game('$$ || :'scode' || $$')$$), 'teachers still cannot join as players');
+select tests.ok(tests.throws($$select game_host_state('$$ || :'sgid' || $$')$$), 'nobody else can run it');
+select tests.become('00000000-0000-0000-0000-0000000000b1');
+select game_advance(:'sgid');
+select tests.become('00000000-0000-0000-0000-0000000000b3');
+select game_answer(:'sgid', 0, 1);
+select tests.become('00000000-0000-0000-0000-0000000000b1');
+select game_advance(:'sgid');
+select tests.ok((game_host_state(:'sgid') -> 'board' -> 0 ->> 'score')::int >= 500, 'the student-hosted game scores like any other');
+reset role;
+select tests.ok((select class_id from games where id = :'sgid') is null, 'student-hosted games are not tied to a class');
+commit;
+
 -- Direct table access stays closed.
 begin;
 set local role authenticated;
@@ -199,7 +236,7 @@ select tests.ok(tests.throws($$insert into game_answers values ('$$ || :'gid' ||
 select tests.ok(tests.throws($$select game_points(true, 0, 20)$$), 'internal helpers are not callable');
 commit;
 
-delete from game_sets where teacher_id = '00000000-0000-0000-0000-0000000000a1';
-delete from games where teacher_id = '00000000-0000-0000-0000-0000000000a1';
+delete from game_sets where owner_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1');
+delete from games where host_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1');
 delete from lessons where id = :'lesson';
 \echo 'ALL GAME TESTS PASSED'

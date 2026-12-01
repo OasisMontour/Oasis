@@ -29,10 +29,10 @@ export function JoinGameForm({ big = false, initialCode = '' }: { big?: boolean;
       <form className={big ? 'g-join big' : 'row'} onSubmit={join}>
         <input className="text" inputMode="numeric" autoComplete="off" maxLength={9} value={code} autoFocus={big}
           onChange={(e) => setCode(e.target.value)} placeholder="123 456" aria-label={tx('Game code')}
-          style={big ? undefined : { fontSize: '1.4rem', width: '9ch', letterSpacing: '.12em' }} />
+          style={big ? undefined : { fontSize: '1.4rem', width: '11ch', letterSpacing: '.1em' }} />
         <button className={big ? 's-btn primary big' : 's-btn primary'} disabled={joining}>{joining ? tx('Joining…') : tx('Join')}</button>
       </form>
-      <p className="s-muted">{tx('Type the code your teacher shows on the board.')}</p>
+      <p className="s-muted">{tx("Type the code from the board or the host's screen.")}</p>
       {error && <p className="s-alert" role="alert">{error}</p>}
     </>
   )

@@ -53,6 +53,9 @@ export default function App() {
           <Route path="/teacher/games/host/:id" element={<RequireRole role="teacher"><GameHost /></RequireRole>} />
           <Route path="/student/join" element={<RequireRole role="student"><StudentJoin /></RequireRole>} />
           <Route path="/student/games" element={<RequireRole role="student"><StudentGames /></RequireRole>} />
+          <Route path="/student/games/sets/new" element={<RequireRole role="student"><GameSetEditor /></RequireRole>} />
+          <Route path="/student/games/sets/:id" element={<RequireRole role="student"><GameSetEditor /></RequireRole>} />
+          <Route path="/student/games/host/:id" element={<RequireRole role="student"><GameHost /></RequireRole>} />
           <Route path="/student/games/:id" element={<RequireRole role="student"><StudentGame /></RequireRole>} />
           <Route path="/student/practice/:setId" element={<RequireRole role="student"><StudentPractice /></RequireRole>} />
           <Route path="/teacher/assignments/:id" element={<RequireRole role="teacher"><AssignmentResults /></RequireRole>} />

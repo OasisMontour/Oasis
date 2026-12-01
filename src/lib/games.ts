@@ -131,7 +131,8 @@ export const api = {
   setPractice: (setId: string, classId: string, on: boolean) => rpc<void>('set_game_practice', { p_set: setId, p_class: classId, p_on: on }),
   practiceResults: (setId: string) =>
     rpc<{ name: string; email: string; runs: number; best: number; best_right: number; last: string }[]>('practice_results', { p_set: setId }),
-  createGame: (setId: string, classId: string, mode: GameMode, teams?: number) =>
+  /** classId: the class for a teacher's game; null for a student's (anyone with the code can join). */
+  createGame: (setId: string, classId: string | null, mode: GameMode, teams?: number) =>
     rpc<{ id: string; code: string }>('create_game', { p_set: setId, p_class: classId, p_mode: mode, p_teams: mode === 'teams' ? teams : null }),
   /** Moves on only if the game is still at fromStatus / fromIndex (what the host's screen showed). */
   advance: (gameId: string, fromStatus?: string, fromIndex?: number) =>

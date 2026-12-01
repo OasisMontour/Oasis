@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Brand from '../components/Brand'
+import { useGamesBase } from '../lib/useGamesBase'
 import { api, CHOICE_CLASSES, CHOICE_SHAPES, formatCode, gameError, modeName, msLeftNow, POLL_MS, teamColor, teamName, type BoardRow, type HostState, type TeamRow } from '../lib/games'
 import { useNow, usePoll } from '../lib/usePoll'
 import { locale, tx, txn } from '../i18n'
@@ -9,6 +10,7 @@ import '../games.css'
 /** Teacher: the projected game screen. Code and lobby, then each question, its reveal, and the final standings. */
 export function GameHost() {
   const { id } = useParams()
+  const base = useGamesBase()
   const poll = usePoll<HostState>(id ? () => api.hostState(id) : null, POLL_MS)
   const g = poll.value
   const now = useNow()
@@ -49,7 +51,7 @@ export function GameHost() {
         {poll.failures > 0 ? (
           <>
             <p className="error" role="alert">{gameError(poll.lastError)}</p>
-            <Link className="button" to="/teacher/games">{tx('Back to games')}</Link>
+            <Link className="button" to={base}>{tx('Back to games')}</Link>
           </>
         ) : (
           <p className="muted">{tx('Loading…')}</p>
@@ -73,7 +75,7 @@ export function GameHost() {
         </span>
         <span className="muted">{txn(g.players.length, '{n} player', '{n} players')}</span>
         {g.status !== 'done' && <button onClick={end} disabled={busy}>{tx('End game')}</button>}
-        {g.status === 'done' && <Link className="button" to="/teacher/games">{tx('Back to games')}</Link>}
+        {g.status === 'done' && <Link className="button" to={base}>{tx('Back to games')}</Link>}
       </div>
       {poll.failures > 2 && <p className="error" role="alert">{tx('Lost connection to Oasis. Retrying…')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -83,7 +85,11 @@ export function GameHost() {
           <div className="g-code-box">
             <p className="g-big">{tx('Go to {url} and enter', { url: joinUrl })}</p>
             <div className="g-code" aria-label={tx('Game code {code}', { code: g.code.split('').join(' ') })}>{formatCode(g.code)}</div>
-            <p className="muted">{tx('Students sign in with their school account. Only students in this class can join.')}</p>
+            <p className="muted">
+              {g.class_id
+                ? tx('Students sign in with their school account. Only students in this class can join.')
+                : tx('Players sign in to Oasis with their school account. Anyone with the code can join.')}
+            </p>
           </div>
           <div className="row">
             <h2 className="grow" style={{ margin: 0 }}>{tx('Who’s in')}</h2>

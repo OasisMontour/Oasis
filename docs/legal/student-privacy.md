@@ -16,7 +16,8 @@ Oasis is what your teacher uses to give you video lessons with questions. Your s
 **Who can see your stuff**
 
 - **Your teacher** sees your progress, answers, scores, and how many times you left the lesson.
-- **Other students** can't see any of it, except in a live class game: the leaderboard on the board shows your first name, last initial and score.
+- **Other students** can't see any of it, except in a live game: the leaderboard shows your first name, last initial and score to the other players. If a student hosts the game, anyone signed in to Oasis with the code can play, including students from other schools.
+- **Question sets you write** are saved with your account. If you host a game, the players see your questions. Keep them school-appropriate.
 - **The people who run Oasis** can reach it if they need to fix a problem or keep Oasis safe. They don't browse it for fun.
 - **AI grading:** if your teacher turns it on, your short answer (but not your name or email) may be sent to an AI service to suggest a grade. Your teacher has the final say.
 
