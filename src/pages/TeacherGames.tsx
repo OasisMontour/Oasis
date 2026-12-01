@@ -65,7 +65,10 @@ export function TeacherGames() {
           <h1>{tx('Class games')}</h1>
           <p className="muted">{tx('Turn questions into a live game students join with a code, or open them for practice any time.')}</p>
         </div>
-        <Link className="button primary" to="/teacher/games/sets/new">{tx('New question set')}</Link>
+        <div className="row">
+          <Link className="button" to="/teacher/games/sets/new?import=1">{tx('Import from Kahoot, Blooket or Gimkit')}</Link>
+          <Link className="button primary" to="/teacher/games/sets/new">{tx('New question set')}</Link>
+        </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 

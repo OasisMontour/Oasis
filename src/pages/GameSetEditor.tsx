@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { GamesShell } from '../components/GamesShell'
+import { ImportQuestions } from '../components/ImportQuestions'
 import { useGamesBase } from '../lib/useGamesBase'
 import { supabase } from '../lib/supabase'
 import { api, blankSetQuestion, CHOICE_SHAPES, gameError, MAX_CHOICES, removeSetChoice, setProblems, TIME_LIMITS, type SetQuestion } from '../lib/games'
@@ -16,6 +17,8 @@ export function GameSetEditor() {
   const [questions, setQuestions] = useState<SetQuestion[]>(id ? [] : [blankSetQuestion()])
   const [loading, setLoading] = useState(Boolean(id))
   const [missing, setMissing] = useState(false)
+  const [params] = useSearchParams()
+  const [importing, setImporting] = useState(params.get('import') === '1')
   const [status, setStatus] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -102,6 +105,20 @@ export function GameSetEditor() {
             {tx('Title')}
             <input className="text" value={title} maxLength={120} onChange={(e) => { setTitle(e.target.value); setDirty(true) }} placeholder={tx('e.g. Cell structures review')} />
           </label>
+          {importing ? (
+            <ImportQuestions
+              onClose={() => setImporting(false)}
+              onAdd={(qs) => {
+                // A brand-new set starts with one empty question: replace it rather than keep it.
+                setQuestions((cur) => [...cur.filter((q) => q.prompt.trim() || q.choices.some((c) => c.trim())), ...qs].slice(0, 100))
+                setDirty(true)
+                setImporting(false)
+                setStatus({ kind: 'ok', text: txn(qs.length, 'Added {n} question. Check it, then save.', 'Added {n} questions. Check them, then save.') })
+              }}
+            />
+          ) : (
+            <button className="link" style={{ justifySelf: 'start' }} onClick={() => setImporting(true)}>{tx('Import from Kahoot, Blooket or Gimkit…')}</button>
+          )}
           <p className="muted small">{txn(questions.length, '{n} question', '{n} questions')} · {tx('Pick the right answer with the circle. Students see the choices in the same order.')}</p>
           {questions.map((q, i) => (
             <QuestionEditor
