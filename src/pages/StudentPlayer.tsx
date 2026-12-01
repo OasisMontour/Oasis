@@ -37,6 +37,7 @@ import { YT_STATE, type YTPlayer } from '../lib/youtube'
 import { lessonVideo, openPlayer } from '../lib/videoFile'
 import { readPrefs } from '../lib/prefs'
 import '../student.css'
+import { tx, txn } from '../i18n'
 
 const POLL_MS = 250
 const SAVE_EVERY_MS = 10_000
@@ -222,7 +223,7 @@ export function StudentPlayer() {
       const l = await getStudentLesson(assignmentId)
       applyServerState(l)
       if (now() > l.max_watched_s + SKIP_TOLERANCE_S) player.current?.seekTo(l.max_watched_s, true)
-      setNote('Went back to where your progress was last saved.')
+      setNote(tx("Went back to where your progress was last saved."))
     } catch {
       /* next save will try again */
     }
@@ -388,7 +389,7 @@ export function StudentPlayer() {
     mountRef.current.replaceChildren(mount)
     const video = lessonVideo(lesson)
     if (!video) {
-      setFatal({ kind: 'video', message: "This lesson's video is missing. Tell your teacher." })
+      setFatal({ kind: 'video', message: tx("This lesson's video is missing. Tell your teacher.") })
       return
     }
     openPlayer(mount, video, {
@@ -603,7 +604,7 @@ export function StudentPlayer() {
     if (!l || !playerReady) return
     await enterFullscreen()
     setPhaseBoth('playing')
-    if (l.last_pos_s > 5) setNote(`Picking up at ${formatTime(l.last_pos_s)}.`)
+    if (l.last_pos_s > 5) setNote(tx("Picking up at {v0}.", { v0: formatTime(l.last_pos_s) }))
     for (const n of l.notes ?? []) if (n.at_s < l.last_pos_s - 0.5) m.current.seenNotes.add(n.id)
     player.current?.seekTo(l.last_pos_s, true)
     const q = dueQuestion(l.questions, m.current.answered, m.current.maxWatched)
@@ -682,13 +683,11 @@ export function StudentPlayer() {
             <p className="p-check" aria-hidden="true">
               ✓
             </p>
-            <h1>Done</h1>
+            <h1>{tx("Done")}</h1>
             <p>
-              Your answers for <b>{lesson.title}</b> are in. You can close this tab.
-            </p>
+              {tx("Your answers for ")}<b>{lesson.title}</b>{tx(" are in. You can close this tab.")}</p>
             <Link className="s-btn primary" to="/student">
-              Back to my assignments
-            </Link>
+              {tx("Back to my assignments")}</Link>
           </div>
         </div>
       </div>
@@ -703,20 +702,19 @@ export function StudentPlayer() {
   return (
     <div className="player-root" ref={rootRef} onKeyDown={onKey} tabIndex={-1}>
       <header className="p-top">
-        <Link to="/student" className="p-back" aria-label="Back to my assignments">
+        <Link to="/student" className="p-back" aria-label={tx("Back to my assignments")}>
           ←
         </Link>
         <strong>{l?.title ?? 'Loading…'}</strong>
         {className && <span>{className}</span>}
         {total > 0 && (
           <span>
-            {question ? `Question ${qIndex} of ${total}` : `${answered.size} of ${total} questions answered`}
+            {question ? tx("Question {qIndex} of {total}", { qIndex, total }) : tx("{size} of {total} questions answered", { size: answered.size, total })}
           </span>
         )}
-        {shaky && phase === 'playing' && !reconnecting && <span className="p-chip">Saving… check Wi-Fi</span>}
+        {shaky && phase === 'playing' && !reconnecting && <span className="p-chip">{tx("Saving… check Wi-Fi")}</span>}
         <Link to={`/report?from=${encodeURIComponent(location.pathname)}`} className="p-back small-link">
-          Report a problem
-        </Link>
+          {tx("Report a problem")}</Link>
       </header>
 
       <div className={`p-body${question || noteShown ? ' with-panel' : ''}`}>
@@ -725,7 +723,7 @@ export function StudentPlayer() {
           {/* Clicks land here, not in YouTube's iframe: no window blur, no YouTube links, no scrubbing. */}
           <button
             className="p-shield"
-            aria-label={playing ? 'Pause' : 'Play'}
+            aria-label={playing ? tx("Pause") : tx("Play")}
             tabIndex={-1}
             onClick={togglePlay}
             disabled={phase !== 'playing'}
@@ -739,38 +737,36 @@ export function StudentPlayer() {
             <div className="p-overlay" role="alertdialog" aria-labelledby="away-h">
               <div className="p-card">
                 <h2 id="away-h">
-                  {away === 'fullscreen' ? 'Paused because you left fullscreen' : away === 'tab' ? 'Paused because you switched tabs' : 'Paused because you clicked away'}
+                  {away === 'fullscreen' ? tx("Paused because you left fullscreen") : away === 'tab' ? tx("Paused because you switched tabs") : tx("Paused because you clicked away")}
                 </h2>
-                {resumeError && <p className="p-error">Couldn't reach Oasis. Check your Wi-Fi, then try again.</p>}
+                {resumeError && <p className="p-error">{tx("Couldn't reach Oasis. Check your Wi-Fi, then try again.")}</p>}
                 <button className="s-btn primary big" onClick={resume} autoFocus>
-                  Keep watching
-                </button>
+                  {tx("Keep watching")}</button>
               </div>
             </div>
           )}
           {phase === 'playing' && !away && reconnecting && (
             <div className="p-overlay" role="status">
               <div className="p-card">
-                <h2>Reconnecting…</h2>
-                <p>Your Wi-Fi dropped, so the video is paused until your progress saves. Nothing is lost.</p>
+                <h2>{tx("Reconnecting…")}</h2>
+                <p>{tx("Your Wi-Fi dropped, so the video is paused until your progress saves. Nothing is lost.")}</p>
               </div>
             </div>
           )}
           {phase === 'finishing' && (
             <div className="p-overlay" role="status">
               <div className="p-card">
-                <h2>Saving your work…</h2>
+                <h2>{tx("Saving your work…")}</h2>
               </div>
             </div>
           )}
           {finishError && phase === 'playing' && (
             <div className="p-overlay" role="alert">
               <div className="p-card">
-                <h2>Couldn't reach Oasis</h2>
-                <p>Your answers are saved. Check your Wi-Fi, then try again.</p>
+                <h2>{tx("Couldn't reach Oasis")}</h2>
+                <p>{tx("Your answers are saved. Check your Wi-Fi, then try again.")}</p>
                 <button className="s-btn primary big" onClick={() => void finish()}>
-                  Try again
-                </button>
+                  {tx("Try again")}</button>
               </div>
             </div>
           )}
@@ -783,12 +779,11 @@ export function StudentPlayer() {
 
         {noteShown && !question && (
           <aside className="p-panel" aria-labelledby="note-h">
-            <p className="p-qmeta">Note from your teacher · {formatTime(noteShown.at_s)}</p>
+            <p className="p-qmeta">{tx("Note from your teacher · ")}{formatTime(noteShown.at_s)}</p>
             <h2 id="note-h" className="p-note-body">{noteShown.body}</h2>
             <div className="p-submit">
               <button className="s-btn primary big" onClick={closeNote} autoFocus>
-                Continue
-              </button>
+                {tx("Continue")}</button>
             </div>
           </aside>
         )}
@@ -811,16 +806,16 @@ export function StudentPlayer() {
 
       <footer className="p-bottom">
         <div className="p-controls">
-          <button className="p-ctl" onClick={togglePlay} disabled={phase !== 'playing' || !!question || !!noteShown || !!away || reconnecting} aria-label={playing ? 'Pause' : 'Play'}>
+          <button className="p-ctl" onClick={togglePlay} disabled={phase !== 'playing' || !!question || !!noteShown || !!away || reconnecting} aria-label={playing ? tx("Pause") : tx("Play")}>
             {playing ? '❚❚' : '▶'}
           </button>
-          <button className="p-ctl" onClick={back10} disabled={phase !== 'playing' || !!question} aria-label="Back 10 seconds">
+          <button className="p-ctl" onClick={back10} disabled={phase !== 'playing' || !!question} aria-label={tx("Back 10 seconds")}>
             ↺ 10
           </button>
           <div
             className="p-track"
             role="slider"
-            aria-label="Video position"
+            aria-label={tx("Video position")}
             aria-valuemin={0}
             aria-valuemax={Math.round(l?.duration_s ?? 0)}
             aria-valuenow={Math.round(current)}
@@ -863,22 +858,22 @@ export function StudentPlayer() {
 }
 
 function StartCard({ lesson, ready, checking, onStart }: { lesson: StudentLesson | null; ready: boolean; checking?: boolean; onStart: () => void }) {
-  if (!lesson) return <p className="p-muted">{checking ? 'Checking your class list in Google Classroom…' : 'Loading…'}</p>
+  if (!lesson) return <p className="p-muted">{checking ? tx("Checking your class list in Google Classroom…") : 'Loading…'}</p>
   const n = lesson.questions.length
   const resuming = lesson.max_watched_s > 0
   return (
     <div className="p-card">
       <h1>{lesson.title}</h1>
       <p className="p-muted">
-        {formatTime(lesson.duration_s)} video · {n} question{n === 1 ? '' : 's'}
+        {tx('{time} video', { time: formatTime(lesson.duration_s) })} · {txn(n, '{n} question', '{n} questions')}
       </p>
       <ul className="p-rules">
-        <li>The video stops for each question. Answers can't be changed once you submit.</li>
-        <li>You can't skip ahead, but you can go back.</li>
-        {lesson.require_fullscreen && <li>It plays fullscreen. Leaving fullscreen or switching tabs pauses it, and your teacher can see that.</li>}
+        <li>{tx("The video stops for each question. Answers can't be changed once you submit.")}</li>
+        <li>{tx("You can't skip ahead, but you can go back.")}</li>
+        {lesson.require_fullscreen && <li>{tx("It plays fullscreen. Leaving fullscreen or switching tabs pauses it, and your teacher can see that.")}</li>}
       </ul>
       <button className="s-btn primary big" onClick={onStart} disabled={!ready} autoFocus>
-        {!ready ? 'Loading video…' : resuming ? `Keep going from ${formatTime(lesson.last_pos_s)}` : 'Start'}
+        {!ready ? tx("Loading video…") : resuming ? tx("Keep going from {v0}", { v0: formatTime(lesson.last_pos_s) }) : tx("Start")}
       </button>
     </div>
   )
@@ -930,7 +925,7 @@ function QuestionPanel(props: {
           if (kind !== 'not_reached') break
         }
       }
-      if (!cancelled) setError("Couldn't load the question. Check your Wi-Fi.")
+      if (!cancelled) setError(tx("Couldn't load the question. Check your Wi-Fi."))
     })()
     return () => {
       cancelled = true
@@ -947,7 +942,7 @@ function QuestionPanel(props: {
     return (
       <aside className="p-panel" aria-busy={!error}>
         <p className="p-qmeta">
-          Question {number} · {formatTime(props.q.at_s)}
+          {tx("Question ")}{number} · {formatTime(props.q.at_s)}
         </p>
         {error ? (
           <>
@@ -955,11 +950,10 @@ function QuestionPanel(props: {
               {error}
             </p>
             <button className="s-btn primary big" onClick={() => setRevealTry((n) => n + 1)}>
-              Try again
-            </button>
+              {tx("Try again")}</button>
           </>
         ) : (
-          <p className="p-hint">Loading question…</p>
+          <p className="p-hint">{tx("Loading question…")}</p>
         )}
       </aside>
     )
@@ -974,17 +968,16 @@ function QuestionPanel(props: {
     return (
       <aside className="p-panel" aria-labelledby="q-prompt">
         <p className="p-qmeta">
-          Question {number} · {formatTime(q.at_s)}
+          {tx("Question ")}{number} · {formatTime(q.at_s)}
         </p>
         <h2 id="q-prompt">{q.prompt}</h2>
         <p className={`p-result ${result}`} role="status">
-          {result === 'correct' ? '✓ Correct' : result === 'incorrect' ? '✗ Incorrect' : short ? 'Submitted for review' : 'Answer saved'}
+          {result === 'correct' ? '✓ Correct' : result === 'incorrect' ? '✗ Incorrect' : short ? tx("Submitted for review") : tx("Answer saved")}
         </p>
-        {result === 'submitted' && short && <p className="p-hint">Your teacher will grade this one.</p>}
+        {result === 'submitted' && short && <p className="p-hint">{tx("Your teacher will grade this one.")}</p>}
         <div className="p-submit">
           <button ref={continueRef} className="s-btn primary big" onClick={onDone}>
-            Keep watching
-          </button>
+            {tx("Keep watching")}</button>
         </div>
       </aside>
     )
@@ -1014,7 +1007,7 @@ function QuestionPanel(props: {
       if (kind === 'already_answered') return onDone()
       if (kind === 'not_assigned') return onNotAssigned()
       if (kind === 'not_reached') await onRejected()
-      setError(kind === 'network' || kind === 'other' ? "Couldn't send your answer. Check your Wi-Fi and press Submit again." : 'Something went wrong. Press Submit again.')
+      setError(kind === 'network' || kind === 'other' ? tx("Couldn't send your answer. Check your Wi-Fi and press Submit again.") : tx("Something went wrong. Press Submit again."))
       setBusy(false)
     }
   }
@@ -1022,12 +1015,12 @@ function QuestionPanel(props: {
   return (
     <aside className="p-panel" aria-labelledby="q-prompt">
       <p className="p-qmeta">
-        Question {number} · {formatTime(q.at_s)}
+        {tx("Question ")}{number} · {formatTime(q.at_s)}
       </p>
       <h2 id="q-prompt">{q.prompt}</h2>
       {q.kind === 'multi' ? (
         <fieldset className="p-choices" aria-labelledby="q-prompt" aria-describedby="q-multi-hint">
-          <p id="q-multi-hint" className="p-hint">Pick every answer that's right.</p>
+          <p id="q-multi-hint" className="p-hint">{tx("Pick every answer that's right.")}</p>
           {(q.choices ?? []).map((c, i) => (
             <label key={i} className={`p-ans${picked.has(i) ? ' sel' : ''}`}>
               <input
@@ -1082,10 +1075,10 @@ function QuestionPanel(props: {
               }
             }}
             disabled={busy}
-            aria-label="Your answer"
-            placeholder="Type your answer"
+            aria-label={tx("Your answer")}
+            placeholder={tx("Type your answer")}
           />
-          <p className="p-hint">Ctrl+Enter to submit.</p>
+          <p className="p-hint">{tx("Ctrl+Enter to submit.")}</p>
         </>
       )}
       {/* Pinned to the bottom of the panel: a long question with many choices scrolls, Submit stays visible. */}
@@ -1096,9 +1089,9 @@ function QuestionPanel(props: {
           </p>
         )}
         <button className="s-btn primary big" onClick={() => void submit()} disabled={!response || busy}>
-          {busy ? 'Sending…' : 'Submit'}
+          {busy ? 'Sending…' : tx("Submit")}
         </button>
-        <p className="p-hint">You can't change your answer after you submit.</p>
+        <p className="p-hint">{tx("You can't change your answer after you submit.")}</p>
       </div>
     </aside>
   )
@@ -1111,37 +1104,31 @@ function FatalScreen({ fatal, email, onSwitch }: { fatal: Fatal; email: string; 
         <div className="p-card">
           {fatal.kind === 'not_assigned' ? (
             <>
-              <h1>This assignment isn't on this account</h1>
+              <h1>{tx("This assignment isn't on this account")}</h1>
               <p>
-                You're signed in as <b>{email}</b>. If your teacher posted this in Google Classroom, switch to your school account.
-              </p>
+                {tx("You're signed in as ")}<b>{email}</b>{tx(". If your teacher posted this in Google Classroom, switch to your school account.")}</p>
               <p>
-                Already on your school account? You may have been moved out of this class in Google Classroom. Ask your teacher.
-              </p>
+                {tx("Already on your school account? You may have been moved out of this class in Google Classroom. Ask your teacher.")}</p>
               <button className="s-btn primary big" onClick={onSwitch}>
-                Switch account
-              </button>
+                {tx("Switch account")}</button>
             </>
           ) : fatal.kind === 'video' ? (
             <>
-              <h1>The video won't play</h1>
+              <h1>{tx("The video won't play")}</h1>
               <p>{fatal.message}</p>
               <button className="s-btn primary big" onClick={() => window.location.reload()}>
-                Try again
-              </button>
+                {tx("Try again")}</button>
             </>
           ) : (
             <>
-              <h1>Couldn't load this assignment</h1>
-              <p>Check your Wi-Fi and try again.</p>
+              <h1>{tx("Couldn't load this assignment")}</h1>
+              <p>{tx("Check your Wi-Fi and try again.")}</p>
               <button className="s-btn primary big" onClick={() => window.location.reload()}>
-                Try again
-              </button>
+                {tx("Try again")}</button>
             </>
           )}
           <Link to="/student" className="p-link">
-            My assignments
-          </Link>
+            {tx("My assignments")}</Link>
         </div>
       </div>
     </div>
@@ -1149,7 +1136,7 @@ function FatalScreen({ fatal, email, onSwitch }: { fatal: Fatal; email: string; 
 }
 
 function studentVideoError(code: number): string {
-  if (code === 101 || code === 150) return "The video's owner doesn't allow it to play outside YouTube. Tell your teacher so they can pick another one."
-  if (code === 100) return 'This video was removed or made private. Tell your teacher.'
-  return "YouTube couldn't load this video. If YouTube is blocked on this network, tell your teacher."
+  if (code === 101 || code === 150) return tx("The video's owner doesn't allow it to play outside YouTube. Tell your teacher so they can pick another one.")
+  if (code === 100) return tx("This video was removed or made private. Tell your teacher.")
+  return tx("YouTube couldn't load this video. If YouTube is blocked on this network, tell your teacher.")
 }

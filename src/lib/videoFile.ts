@@ -3,10 +3,11 @@
 // a page that embeds its own player can't be controlled. The host rules here match is_allowed_video_url()
 // in supabase/migrations/20261202000000_video_files.sql and media-src in vercel.json: keep all three in sync.
 import { loadYouTubeApi, parseYouTubeId, YT_STATE, type YTPlayer } from './youtube'
+import { tx } from '../i18n'
 
 export type VideoSource = { kind: 'youtube'; id: string } | { kind: 'file'; url: string }
 
-export const ALLOWED_VIDEO_SITES = '.gov, .edu or .mil sites, archive.org or Wikimedia Commons'
+export const ALLOWED_VIDEO_SITES = tx('.gov, .edu or .mil sites, archive.org or Wikimedia Commons')
 export const VIDEO_FILE_TYPES = '.mp4, .webm, .ogv or .m4v'
 
 const FILE_RE = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(\/[^?#]*)(?:\?[^#]*)?(?:#.*)?$/
@@ -33,18 +34,18 @@ export function parseVideo(input: string): VideoSource | null {
 /** Why a typed link isn't usable, in a teacher's words. */
 export function videoLinkProblem(input: string): string {
   const t = input.trim()
-  if (/edpuzzle\.com/i.test(t)) return "That's an Edpuzzle link. Open the video on YouTube and paste that link."
-  if (/^http:\/\//i.test(t)) return 'Use the https:// version of that link.'
+  if (/edpuzzle\.com/i.test(t)) return tx("That's an Edpuzzle link. Open the video on YouTube and paste that link.")
+  if (/^http:\/\//i.test(t)) return tx("Use the https:// version of that link.")
   let host = ''
   try {
     host = new URL(t).hostname.toLowerCase()
   } catch {
-    return `Paste a YouTube link, or a link to a video file (${VIDEO_FILE_TYPES}) from ${ALLOWED_VIDEO_SITES}.`
+    return tx("Paste a YouTube link, or a link to a video file ({VIDEO_FILE_TYPES}) from {ALLOWED_VIDEO_SITES}.", { VIDEO_FILE_TYPES, ALLOWED_VIDEO_SITES })
   }
   const allowedHost = /\.(gov|edu|mil)$/.test(host) || host === 'archive.org' || host.endsWith('.archive.org') || host === 'upload.wikimedia.org'
   if (allowedHost)
-    return `That's a web page, not a video file. Oasis needs the video file itself, a link ending in ${VIDEO_FILE_TYPES}. Look for a "Download" link on the page and copy that.`
-  return `Video files can only come from ${ALLOWED_VIDEO_SITES}. For anything else, use a YouTube link.`
+    return tx("That's a web page, not a video file. Oasis needs the video file itself, a link ending in {VIDEO_FILE_TYPES}. Look for a \"Download\" link on the page and copy that.", { VIDEO_FILE_TYPES })
+  return tx("Video files can only come from {ALLOWED_VIDEO_SITES}. For anything else, use a YouTube link.", { ALLOWED_VIDEO_SITES })
 }
 
 export const sameVideo = (a: VideoSource | null, b: VideoSource | null) =>
@@ -65,9 +66,9 @@ export function thumbnailUrl(v: VideoSource | null): string | null {
 
 /** MediaError codes -> a message. */
 export function fileErrorMessage(code: number | undefined): string {
-  if (code === 4) return "This video file can't be played here. Check that the link is a video file and that it still exists."
-  if (code === 2) return "The video file couldn't be downloaded. Check your connection, or whether the site is blocked on this network."
-  return "The video file couldn't be played."
+  if (code === 4) return tx("This video file can't be played here. Check that the link is a video file and that it still exists.")
+  if (code === 2) return tx("The video file couldn't be downloaded. Check your connection, or whether the site is blocked on this network.")
+  return tx("The video file couldn't be played.")
 }
 
 export type PlayerEvents = {

@@ -21,6 +21,7 @@ import { LegalFooter } from './components/LegalFooter'
 import { BetaBanner } from './components/BetaBanner'
 import { RosterAutoSync } from './components/RosterAutoSync'
 import { LEGAL_DOCS, type LegalDocId } from './legal/docs'
+import { tx } from './i18n'
 
 const Legal = lazy(() => import('./pages/Legal'))
 
@@ -55,7 +56,7 @@ export default function App() {
               key={id}
               path={LEGAL_DOCS[id].path}
               element={
-                <Suspense fallback={<p className="muted center">Loading…</p>}>
+                <Suspense fallback={<p className="muted center">{tx("Loading…")}</p>}>
                   <Legal doc={id} />
                 </Suspense>
               }

@@ -1,5 +1,6 @@
 import type { DraftQuestion } from './bulkPaste'
 import { parseVideo, sameVideo, videoLinkProblem, type VideoSource } from './videoFile'
+import { tx } from '../i18n'
 
 /**
  * A blank question. Multiple choice starts with NO right answer: pre-selecting choice A let a
@@ -41,10 +42,10 @@ export type DraftNote = { key: string; at_s: number; timeText: string; body: str
  */
 export function videoProblem(videoInput: string, loaded: VideoSource | null, duration: number | null): string | null {
   const typed = videoInput.trim()
-  if (!typed) return 'Add a video.'
+  if (!typed) return tx("Add a video.")
   const vid = parseVideo(typed)
   if (!vid) return videoLinkProblem(typed)
-  if (!sameVideo(vid, loaded)) return 'Click Load to switch to the new video link before saving.'
-  if (!duration) return 'Wait for the video to load.'
+  if (!sameVideo(vid, loaded)) return tx("Click Load to switch to the new video link before saving.")
+  if (!duration) return tx("Wait for the video to load.")
   return null
 }

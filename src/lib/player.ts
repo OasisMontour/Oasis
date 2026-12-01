@@ -1,3 +1,4 @@
+import { locale, tx } from '../i18n'
 // Pure rules for the student player. No React, no YouTube, so they can be unit tested.
 // The server (save_progress / submit_answer / finish_attempt) is the real enforcement; these rules keep an
 // honest student from ever tripping it.
@@ -243,11 +244,11 @@ export function dueLabel(dueIso: string | null, now: Date = new Date()): { text:
   if (Number.isNaN(due.getTime())) return null
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const days = Math.round((day(due) - day(now)) / 86_400_000)
-  const time = due.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  const date = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  if (due.getTime() < now.getTime()) return { text: `Was due ${days === 0 ? `today ${time}` : date}`, late: true }
-  if (days === 0) return { text: `Due today ${time}`, late: false }
-  if (days === 1) return { text: `Due tomorrow ${time}`, late: false }
-  if (days < 7) return { text: `Due ${due.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`, late: false }
-  return { text: `Due ${date}`, late: false }
+  const time = due.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })
+  const date = due.toLocaleDateString(locale(), { month: 'short', day: 'numeric' })
+  if (due.getTime() < now.getTime()) return { text: tx("Was due {v0}", { v0: days === 0 ? `today ${time}` : date }), late: true }
+  if (days === 0) return { text: tx("Due today {time}", { time }), late: false }
+  if (days === 1) return { text: tx("Due tomorrow {time}", { time }), late: false }
+  if (days < 7) return { text: tx("Due {v0} {time}", { v0: due.toLocaleDateString(locale(), { weekday: 'short' }), time }), late: false }
+  return { text: tx("Due {date}", { date }), late: false }
 }

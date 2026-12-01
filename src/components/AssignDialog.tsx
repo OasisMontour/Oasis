@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { createAssignment, DEFAULT_INSTRUCTIONS, localNow, makeClassroomDraft, type ClassroomState } from '../lib/assign'
 import { readTeacherDefaults } from '../lib/prefs'
+import { tx } from '../i18n'
 
 export type AssignClass = { id: string; name: string }
 
@@ -70,47 +71,43 @@ export function AssignDialog({
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="modal card" role="dialog" aria-modal="true" aria-labelledby="assign-h">
-        <h2 id="assign-h">{done ? 'Assigned' : `Assign “${lesson.title}”`}</h2>
+        <h2 id="assign-h">{done ? tx("Assigned") : tx("Assign “{title}”", { title: lesson.title })}</h2>
         {!done ? (
           open.length === 0 ? (
             <>
               <p className="muted">
                 {classes.length === 0
-                  ? 'No classes yet. Your classes come from Google Classroom: connect it in Settings.'
-                  : "It's already assigned to every one of your classes."}
+                  ? tx("No classes yet. Your classes come from Google Classroom: connect it in Settings.")
+                  : tx("It's already assigned to every one of your classes.")}
               </p>
               <div className="row end">
-                {classes.length === 0 && <Link className="button" to="/teacher/settings">Settings</Link>}
-                <button onClick={onClose}>Close</button>
+                {classes.length === 0 && <Link className="button" to="/teacher/settings">{tx("Settings")}</Link>}
+                <button onClick={onClose}>{tx("Close")}</button>
               </div>
             </>
           ) : (
             <form className="stack" onSubmit={submit}>
               <label className="stack-tight">
-                Class
-                <select ref={firstRef} value={classId} onChange={(e) => setClassId(e.target.value)} disabled={busy}>
+                {tx("Class")}<select ref={firstRef} value={classId} onChange={(e) => setClassId(e.target.value)} disabled={busy}>
                   {open.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
               </label>
               <label className="stack-tight">
-                Due <span className="muted small">(optional, your time zone)</span>
+                {tx("Due ")}<span className="muted small">{tx("(optional, your time zone)")}</span>
                 <input type="datetime-local" className="text" value={due} min={localNow()} onChange={(e) => setDue(e.target.value)} disabled={busy} />
               </label>
               <label className="stack-tight">
-                Instructions for students
-                <textarea rows={3} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} disabled={busy} />
+                {tx("Instructions for students")}<textarea rows={3} maxLength={2000} value={instructions} onChange={(e) => setInstructions(e.target.value)} disabled={busy} />
               </label>
               <p className="muted small">
-                Oasis makes an unpublished draft in Google Classroom with the title, these instructions, the student link and the due date.
-                You pick a Classwork topic and post it in Classroom. Nothing reaches students until you do.
-              </p>
-              {lesson.questionCount === 0 && <p className="error small">This lesson has no questions yet. Students will only watch the video.</p>}
+                {tx("Oasis makes an unpublished draft in Google Classroom with the title, these instructions, the student link and the due date. You pick a Classwork topic and post it in Classroom. Nothing reaches students until you do.")}</p>
+              {lesson.questionCount === 0 && <p className="error small">{tx("This lesson has no questions yet. Students will only watch the video.")}</p>}
               {error && <p className="error" role="alert">{error}</p>}
               <div className="row end">
-                <button type="button" onClick={onClose} disabled={busy}>Not now</button>
-                <button className="primary" disabled={busy || !classId}>{busy ? 'Making the draft…' : 'Assign and make Classroom draft'}</button>
+                <button type="button" onClick={onClose} disabled={busy}>{tx("Not now")}</button>
+                <button className="primary" disabled={busy || !classId}>{busy ? tx("Making the draft…") : tx("Assign and make Classroom draft")}</button>
               </div>
             </form>
           )
@@ -118,31 +115,30 @@ export function AssignDialog({
           <div className="stack" role="status">
             {done.state === 'DRAFT' ? (
               <>
-                <p className="ok">Assigned in Oasis, and a draft is waiting in Google Classroom for {className}.</p>
+                <p className="ok">{tx("Assigned in Oasis, and a draft is waiting in Google Classroom for ")}{className}.</p>
                 <ol className="small">
-                  <li>Open the class in Google Classroom and go to <b>Classwork</b>.</li>
-                  <li>Open the draft “{lesson.title}”, pick a <b>topic</b>, check the due date.</li>
-                  <li>Press <b>Assign</b> in Classroom. That's when students see it.</li>
+                  <li>{tx("Open the class in Google Classroom and go to ")}<b>{tx("Classwork")}</b>.</li>
+                  <li>{tx("Open the draft “")}{lesson.title}{tx("”, pick a ")}<b>{tx("topic")}</b>{tx(", check the due date.")}</li>
+                  <li>{tx("Press ")}<b>{tx("Assign")}</b>{tx(" in Classroom. That's when students see it.")}</li>
                 </ol>
                 {done.url && (
                   <a className="button primary" href={done.url} target="_blank" rel="noreferrer">
-                    Open {className} in Google Classroom
-                  </a>
+                    {tx("Open ")}{className}{tx(" in Google Classroom")}</a>
                 )}
               </>
             ) : done.state ? (
-              <p className="ok">Assigned. It was already in Google Classroom.</p>
+              <p className="ok">{tx("Assigned. It was already in Google Classroom.")}</p>
             ) : (
               <>
                 <p className="error" role="alert">
-                  Assigned in Oasis, but the Classroom draft wasn't made. {done.classroomError}
+                  {tx("Assigned in Oasis, but the Classroom draft wasn't made. ")}{done.classroomError}
                 </p>
-                <button onClick={() => void retry()} disabled={busy}>{busy ? 'Trying…' : 'Try the Classroom draft again'}</button>
+                <button onClick={() => void retry()} disabled={busy}>{busy ? 'Trying…' : tx("Try the Classroom draft again")}</button>
               </>
             )}
             <div className="row end">
-              <Link className="button" to={`/teacher/assignments/${done.assignmentId}`}>See results page</Link>
-              <button onClick={onClose}>Done</button>
+              <Link className="button" to={`/teacher/assignments/${done.assignmentId}`}>{tx("See results page")}</Link>
+              <button onClick={onClose}>{tx("Done")}</button>
             </div>
           </div>
         )}

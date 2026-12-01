@@ -1,5 +1,6 @@
 import type { DraftQuestion } from './bulkPaste'
 import { invokeFn } from './invokeFn'
+import { tx } from '../i18n'
 
 // Client side of the ai-draft Edge Function (supabase/functions/_shared/aiDrafter.ts). Drafts come back already
 // checked by the server; they're still only drafts until the teacher saves the lesson.
@@ -44,22 +45,22 @@ export async function draftQuestionsWithAi(req: {
 export function aiDraftError(code: string): string {
   switch (code) {
     case 'teacher_cap':
-      return "You've used today's AI drafts. They reset tomorrow. You can still write questions yourself."
+      return tx("You've used today's AI drafts. They reset tomorrow. You can still write questions yourself.")
     case 'monthly_cap':
-      return "Oasis has used this month's free AI drafts. You can still write questions yourself."
+      return tx("Oasis has used this month's free AI drafts. You can still write questions yourself.")
     case 'disabled':
-      return 'AI drafts are turned off right now. You can still write questions yourself.'
+      return tx("AI drafts are turned off right now. You can still write questions yourself.")
     case 'not_configured':
-      return "AI drafts aren't set up on this Oasis server yet."
+      return tx("AI drafts aren't set up on this Oasis server yet.")
     case 'too_short':
-      return `Paste a bit more material (at least ${AI_MATERIAL_MIN} characters).`
+      return tx("Paste a bit more material (at least {AI_MATERIAL_MIN} characters).", { AI_MATERIAL_MIN })
     case 'too_long':
-      return `That's too much material at once. Paste up to ${AI_MATERIAL_MAX.toLocaleString()} characters.`
+      return tx("That's too much material at once. Paste up to {v0} characters.", { v0: AI_MATERIAL_MAX.toLocaleString() })
     case 'unavailable':
-      return "The free AI services are busy or didn't give usable questions. Try again in a minute, or write questions yourself. This try didn't count against your limit."
+      return tx("The free AI services are busy or didn't give usable questions. Try again in a minute, or write questions yourself. This try didn't count against your limit.")
     case 'network':
-      return "Couldn't reach Oasis. Check your connection and try again."
+      return tx("Couldn't reach Oasis. Check your connection and try again.")
     default:
-      return "AI drafting didn't work this time. You can still write questions yourself."
+      return tx("AI drafting didn't work this time. You can still write questions yourself.")
   }
 }

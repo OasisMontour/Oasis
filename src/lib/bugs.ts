@@ -1,3 +1,4 @@
+import { txc } from '../i18n'
 // Shapes returned by the bug report RPCs (supabase/migrations/20261126000300_bug_reports.sql).
 export type Severity = 'low' | 'medium' | 'high'
 export type BugStatus = 'open' | 'fixing' | 'fixed' | 'wont_fix'
@@ -20,7 +21,7 @@ export type AdminBug = {
   fixed_at: string | null
 }
 
-export const STATUS_LABEL: Record<BugStatus, string> = { open: 'Open', fixing: 'Being fixed', fixed: 'Fixed', wont_fix: "Won't fix" }
+export const STATUS_LABEL: Record<BugStatus, string> = { open: txc("bug status", "Open"), fixing: txc("bug status", "Being fixed"), fixed: txc("bug status", "Fixed"), wont_fix: txc("bug status", "Won't fix") }
 
 /**
  * The page a report came from. It's also used as the Back link, so only plain app paths pass:

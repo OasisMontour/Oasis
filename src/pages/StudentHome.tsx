@@ -8,6 +8,7 @@ import { assignmentStatus, dueLabel, progressPct, splitAssignments, type Student
 import { formatTime } from '../lib/time'
 import { lessonVideo, thumbnailUrl } from '../lib/videoFile'
 import { StudentShell } from '../components/StudentShell'
+import { tx } from '../i18n'
 
 // Most students arrive straight from the Classroom link and never see this. It's a to-do list.
 // Classes come from the teacher's Google Classroom roster, so there's nothing to join.
@@ -43,46 +44,41 @@ export function StudentHome() {
 
   return (
     <StudentShell>
-        <h1>Hi, {profile?.name?.split(' ')[0] || 'there'}</h1>
+        <h1>{tx("Hi, ")}{profile?.name?.split(' ')[0] || 'there'}</h1>
 
         {removed && (
           <div className="s-alert" role="alert">
-            <strong>Teacher access removed.</strong> {REMOVED_TEXT}{' '}
-            <Link to="/report?from=%2Fstudent">Report a bug</Link>
+            <strong>{tx("Teacher access removed.")}</strong> {REMOVED_TEXT}{' '}
+            <Link to="/report?from=%2Fstudent">{tx("Report a bug")}</Link>
           </div>
         )}
 
         {pending && (
           <div className="s-alert" role="status">
-            <strong>Your teacher sign-up is waiting for a quick check.</strong> The Oasis team approves new teachers by hand. Once
-            you're approved, sign in again and you'll go straight to your teacher dashboard.{' '}
-            <Link to="/teacher/signup">See your sign-up</Link>
+            <strong>{tx("Your teacher sign-up is waiting for a quick check.")}</strong>{tx(" The Oasis team approves new teachers by hand. Once you're approved, sign in again and you'll go straight to your teacher dashboard.")}{' '}
+            <Link to="/teacher/signup">{tx("See your sign-up")}</Link>
           </div>
         )}
 
         {error && (
           <p className="s-alert" role="alert">
-            Couldn't load your assignments. Check your Wi-Fi.{' '}
+            {tx("Couldn't load your assignments. Check your Wi-Fi.")}{' '}
             <button className="s-btn" onClick={load}>
-              Try again
-            </button>
+              {tx("Try again")}</button>
           </p>
         )}
-        {!rows && !error && <p className="s-muted">Loading…</p>}
+        {!rows && !error && <p className="s-muted">{tx("Loading…")}</p>}
 
         {rows && classCount === 0 && !removed && !pending && (
           <div className="s-empty">
-            <h2>No classes found</h2>
+            <h2>{tx("No classes found")}</h2>
             <p>
-              Oasis didn't find any classes for this account. If you signed in with a personal Gmail, sign out and use your school
-              account. <Link to="/student/settings">Settings</Link> shows which account you're using.
-            </p>
-            <p>If it is your school account, your teacher may not have synced their Google Classroom yet. Check back later.</p>
+              {tx("Oasis didn't find any classes for this account. If you signed in with a personal Gmail, sign out and use your school account. ")}<Link to="/student/settings">{tx("Settings")}</Link>{tx(" shows which account you're using.")}</p>
+            <p>{tx("If it is your school account, your teacher may not have synced their Google Classroom yet. Check back later.")}</p>
             <button className="s-btn primary" onClick={signOut}>
-              Sign out
-            </button>
+              {tx("Sign out")}</button>
             <p className="s-muted">
-              Teacher? <Link to="/teacher/signup">Set up a teacher account with Google Classroom</Link>.
+              {tx("Teacher? ")}<Link to="/teacher/signup">{tx("Set up a teacher account with Google Classroom")}</Link>.
             </p>
           </div>
         )}
@@ -90,9 +86,9 @@ export function StudentHome() {
         {rows && classCount > 0 && (
           <>
             <section aria-labelledby="todo-h">
-              <h2 id="todo-h">To do</h2>
+              <h2 id="todo-h">{tx("To do")}</h2>
               {todo.length === 0 ? (
-                <p className="s-muted">Nothing to do right now. New assignments show up here and in Google Classroom.</p>
+                <p className="s-muted">{tx("Nothing to do right now. New assignments show up here and in Google Classroom.")}</p>
               ) : (
                 <ul className="s-list">
                   {todo.map((a) => (
@@ -103,7 +99,7 @@ export function StudentHome() {
             </section>
             {done.length > 0 && (
               <section aria-labelledby="done-h">
-                <h2 id="done-h">Done</h2>
+                <h2 id="done-h">{tx("Done")}</h2>
                 <ul className="s-list">
                   {done.map((a) => (
                     <AssignmentRow key={a.id} a={a} />
@@ -127,7 +123,7 @@ export function AssignmentRow({ a }: { a: StudentAssignmentRow }) {
       <Link to={`/student/assignments/${a.id}`} className={`s-row ${status}`}>
         {thumb ? <img className="s-thumb" src={thumb} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="s-thumb" />}
         <span className="s-row-text">
-          <strong>{a.lessons?.title ?? 'Video lesson'}</strong>
+          <strong>{a.lessons?.title ?? tx("Video lesson")}</strong>
           <span className="s-muted">
             {[a.classes?.name, a.lessons ? formatTime(a.lessons.duration_s) : null].filter(Boolean).join(' · ')}
             {due && <span className={due.late ? 's-late' : ''}> · {due.text}</span>}
@@ -138,7 +134,7 @@ export function AssignmentRow({ a }: { a: StudentAssignmentRow }) {
             </span>
           )}
         </span>
-        <span className={`s-pill ${status}`}>{status === 'done' ? 'Done' : status === 'in_progress' ? 'Keep going' : 'Start'}</span>
+        <span className={`s-pill ${status}`}>{status === 'done' ? tx("Done") : status === 'in_progress' ? tx("Keep going") : tx("Start")}</span>
       </Link>
     </li>
   )
