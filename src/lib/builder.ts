@@ -1,5 +1,5 @@
 import type { DraftQuestion } from './bulkPaste'
-import { parseYouTubeId } from './youtube'
+import { parseVideo, sameVideo, videoLinkProblem, type VideoSource } from './videoFile'
 
 /**
  * A blank question. Multiple choice starts with NO right answer: pre-selecting choice A let a
@@ -39,12 +39,12 @@ export type DraftNote = { key: string; at_s: number; timeText: string; body: str
  * The video the lesson will be saved with must be the one the link box shows. Blanking the box or
  * pasting a bad/different link used to leave the old video quietly valid for Save (audit #7).
  */
-export function videoProblem(videoInput: string, loadedId: string | null, duration: number | null): string | null {
+export function videoProblem(videoInput: string, loaded: VideoSource | null, duration: number | null): string | null {
   const typed = videoInput.trim()
-  if (!typed) return 'Add a YouTube video.'
-  const vid = parseYouTubeId(typed)
-  if (!vid) return "The YouTube link doesn't look right. Fix it or paste the video's link again."
-  if (vid !== loadedId) return 'Click Load to switch to the new YouTube link before saving.'
+  if (!typed) return 'Add a video.'
+  const vid = parseVideo(typed)
+  if (!vid) return videoLinkProblem(typed)
+  if (!sameVideo(vid, loaded)) return 'Click Load to switch to the new video link before saving.'
   if (!duration) return 'Wait for the video to load.'
   return null
 }

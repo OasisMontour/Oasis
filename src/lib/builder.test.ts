@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { blankQuestion, removeChoice, switchKind, videoProblem } from './builder'
+import type { VideoSource } from './videoFile'
 
 const ID = 'dQw4w9WgXcQ'
 const OTHER = 'aaaaaaaaaaa'
+const YT: VideoSource = { kind: 'youtube', id: ID }
+const NASA = 'https://images-assets.nasa.gov/video/a/a~orig.mp4'
 
 describe('blankQuestion (audit #6)', () => {
   it('starts multiple choice with no right answer', () => {
@@ -29,19 +32,26 @@ describe('switchKind (audit #6)', () => {
 
 describe('videoProblem (audit #7)', () => {
   it('ok when the box matches the loaded video', () => {
-    expect(videoProblem(`https://youtu.be/${ID}`, ID, 120)).toBeNull()
+    expect(videoProblem(`https://youtu.be/${ID}`, YT, 120)).toBeNull()
   })
   it('blank box blocks save even though a video was loaded', () => {
-    expect(videoProblem('  ', ID, 120)).toMatch(/Add a YouTube video/)
+    expect(videoProblem('  ', YT, 120)).toMatch(/Add a video/)
   })
   it('malformed replacement blocks save', () => {
-    expect(videoProblem('https://youtube.com/watch?v=nope', ID, 120)).toMatch(/doesn't look right/)
+    expect(videoProblem('https://youtube.com/watch?v=nope', YT, 120)).toMatch(/only come from/)
   })
   it('a different, not-yet-loaded link blocks save', () => {
-    expect(videoProblem(`https://youtu.be/${OTHER}`, ID, 120)).toMatch(/Click Load/)
+    expect(videoProblem(`https://youtu.be/${OTHER}`, YT, 120)).toMatch(/Click Load/)
+  })
+  it('accepts a loaded video file', () => {
+    expect(videoProblem(NASA, { kind: 'file', url: NASA }, 60)).toBeNull()
+    expect(videoProblem(NASA, YT, 60)).toMatch(/Click Load/)
+  })
+  it('explains a web page on an allowed site', () => {
+    expect(videoProblem('https://www.nasa.gov/videos/', null, null)).toMatch(/web page, not a video file/)
   })
   it('waits for duration', () => {
-    expect(videoProblem(ID, ID, null)).toMatch(/Wait for the video/)
+    expect(videoProblem(ID, YT, null)).toMatch(/Wait for the video/)
   })
 })
 

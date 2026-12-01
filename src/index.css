@@ -374,6 +374,7 @@ fieldset.plain:disabled { opacity: 0.7; }
 .lesson-item.no-thumb { grid-template-columns: minmax(0, 1fr) auto; }
 .lesson-item + .lesson-item { border-top: 1px solid var(--line); }
 .lesson-thumb { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--sand-2); display: block; }
+.lesson-thumb-file { display: grid; place-items: center; color: var(--muted, #667); font-size: 1.4rem; }
 .lesson-title { font-family: var(--display); font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
 .lesson-title:hover { color: var(--water-deep); text-decoration: underline; }
 .lesson-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

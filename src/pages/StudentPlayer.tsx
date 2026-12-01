@@ -33,7 +33,8 @@ import {
   type FocusKind,
 } from '../lib/studentApi'
 import { formatTime } from '../lib/time'
-import { loadYouTubeApi, YT_STATE, type YTPlayer } from '../lib/youtube'
+import { YT_STATE, type YTPlayer } from '../lib/youtube'
+import { lessonVideo, openPlayer } from '../lib/videoFile'
 import { readPrefs } from '../lib/prefs'
 import '../student.css'
 
@@ -385,12 +386,15 @@ export function StudentPlayer() {
     let cancelled = false
     const mount = document.createElement('div')
     mountRef.current.replaceChildren(mount)
-    loadYouTubeApi()
-      .then((YT) => {
-        if (cancelled) return
-        player.current = new YT.Player(mount, {
-          videoId: lesson.youtube_id,
-          playerVars: {
+    const video = lessonVideo(lesson)
+    if (!video) {
+      setFatal({ kind: 'video', message: "This lesson's video is missing. Tell your teacher." })
+      return
+    }
+    openPlayer(mount, video, {
+          controls: false, // our own controls: no scrubbing ahead, no speed menu
+          start: Math.floor(lesson.last_pos_s),
+          youtubeVars: {
             controls: 0, // our own controls: no scrubbing ahead, no speed menu
             disablekb: 1,
             fs: 0, // YouTube's fullscreen would hide the question panel
@@ -404,23 +408,25 @@ export function StudentPlayer() {
             origin: window.location.origin,
           },
           events: {
+            // Ready can fire a moment before openPlayer resolves; the watchdog waits for player.current too.
             onReady: () => !cancelled && setPlayerReady(true),
-            onError: (e) => !cancelled && setFatal({ kind: 'video', message: studentVideoError(e.data) }),
-            onPlaybackRateChange: (e) => {
-              if (e.data !== 1) player.current?.setPlaybackRate(1)
+            onYouTubeError: (code) => !cancelled && setFatal({ kind: 'video', message: studentVideoError(code) }),
+            onError: (message) => !cancelled && setFatal({ kind: 'video', message }),
+            onRateChange: (rate) => {
+              if (rate !== 1) player.current?.setPlaybackRate(1)
             },
-            onStateChange: (e) => {
+            onStateChange: (state) => {
               if (cancelled) return
               const s = m.current
-              if (e.data === YT_STATE.PLAYING) {
+              if (state === YT_STATE.PLAYING) {
                 s.ended = false
                 // Something started the video while it should be held (a question, left fullscreen, Wi-Fi).
                 if (s.question || s.note || s.away || s.reconnecting || s.phase !== 'playing') player.current?.pauseVideo()
                 else setPlaying(true)
-              } else if (e.data === YT_STATE.PAUSED) {
+              } else if (state === YT_STATE.PAUSED) {
                 setPlaying(false)
                 void save()
-              } else if (e.data === YT_STATE.ENDED) {
+              } else if (state === YT_STATE.ENDED) {
                 setPlaying(false)
                 const l = s.lesson
                 if (!l) return
@@ -441,7 +447,10 @@ export function StudentPlayer() {
               }
             },
           },
-        })
+    })
+      .then((p) => {
+        if (cancelled) return p.destroy()
+        player.current = p
       })
       .catch((e: Error) => !cancelled && setFatal({ kind: 'video', message: e.message }))
     return () => {

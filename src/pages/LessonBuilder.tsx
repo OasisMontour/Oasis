@@ -9,7 +9,8 @@ import { blankQuestion, removeChoice, switchKind, videoProblem, type DraftNote }
 import { AiDraftPanel } from '../components/AiDraftPanel'
 import { AssignDialog, type AssignClass } from '../components/AssignDialog'
 import { useAuth } from '../auth/AuthProvider'
-import { loadYouTubeApi, parseYouTubeId, youTubeErrorMessage, type YTPlayer } from '../lib/youtube'
+import { youTubeErrorMessage, type YTPlayer } from '../lib/youtube'
+import { ALLOWED_VIDEO_SITES, VIDEO_FILE_TYPES, lessonVideo, openPlayer, parseVideo, sameVideo, videoLink, videoLinkProblem, type VideoSource } from '../lib/videoFile'
 import { readTeacherDefaults } from '../lib/prefs'
 
 type Draft = DraftQuestion & { key: string; timeText: string }
@@ -26,7 +27,7 @@ export function LessonBuilder() {
   const { profile } = useAuth()
 
   const [videoInput, setVideoInput] = useState('')
-  const [youtubeId, setYoutubeId] = useState<string | null>(null)
+  const [video, setVideo] = useState<VideoSource | null>(null)
   const [duration, setDuration] = useState<number | null>(null)
   const [videoError, setVideoError] = useState<string | null>(null)
   const [title, setTitle] = useState('')
@@ -71,7 +72,7 @@ export function LessonBuilder() {
     let active = true
     ;(async () => {
       let query = supabase.from('lessons')
-        .select('id, shared, title, subject, class_id, show_feedback, youtube_id, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
+        .select('id, shared, title, subject, class_id, show_feedback, youtube_id, video_url, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
         .eq('id', copyId || id)
       if (copyId) query = query.eq('shared', true)
       const { data, error } = await query.single()
@@ -89,8 +90,9 @@ export function LessonBuilder() {
         setClassId(data.class_id ?? '')
         setAssignedTo(new Set((data.assignments ?? []).map((a: { class_id: string }) => a.class_id)))
       }
-      setVideoInput(`https://youtu.be/${data.youtube_id}`)
-      setYoutubeId(data.youtube_id)
+      const v = lessonVideo(data)
+      setVideoInput(v ? videoLink(v) : '')
+      setVideo(v)
       setDuration(Number(data.duration_s))
       setFullscreen(data.require_fullscreen)
       setAiGrade(data.ai_grade_short)
@@ -141,29 +143,28 @@ export function LessonBuilder() {
 
   // ---- mount the preview player whenever the video changes
   useEffect(() => {
-    if (!youtubeId || !playerEl.current) return
+    if (!video || !playerEl.current) return
     let cancelled = false
     const mount = document.createElement('div')
     playerEl.current.replaceChildren(mount)
-    loadYouTubeApi()
-      .then((YT) => {
-        if (cancelled) return
-        const p = new YT.Player(mount, {
-          videoId: youtubeId,
-          playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
-          events: {
+    let p: YTPlayer | null = null
+    openPlayer(mount, video, {
+      controls: true,
+      youtubeVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
             onReady: () => {
-              // getDuration() can be 0 for a moment after ready; poll briefly.
+              // getDuration() can be 0 for a moment after ready; poll briefly. (p is set right after openPlayer
+              // resolves, which can be a moment after ready fires.)
               let tries = 0
               const check = () => {
                 if (cancelled) return
-                const d = p.getDuration()
+                const d = p?.getDuration() ?? 0
                 if (d > 0) {
                   // For a live stream getDuration() is the time elapsed so far, so it keeps growing. Students could
                   // never reach the end, so check again after a moment.
                   setTimeout(() => {
                     if (cancelled) return
-                    if (p.getDuration() > d + 1) setVideoError("That's a live stream. Use the video once the stream has ended.")
+                    if ((p?.getDuration() ?? 0) > d + 1) setVideoError("That's a live stream. Use the video once the stream has ended.")
                     else setDuration(Math.floor(d))
                   }, 2500)
                 } else if (++tries < 20) setTimeout(check, 250)
@@ -171,10 +172,14 @@ export function LessonBuilder() {
               }
               check()
             },
-            onError: (e) => !cancelled && setVideoError(youTubeErrorMessage(e.data)),
-          },
-        })
-        player.current = p
+            onYouTubeError: (code) => !cancelled && setVideoError(youTubeErrorMessage(code)),
+            onError: (message) => !cancelled && setVideoError(message),
+      },
+    })
+      .then((made) => {
+        if (cancelled) return made.destroy()
+        p = made
+        player.current = made
       })
       .catch((e: Error) => !cancelled && setVideoError(e.message))
     return () => {
@@ -182,7 +187,9 @@ export function LessonBuilder() {
       player.current?.destroy()
       player.current = null
     }
-  }, [youtubeId, loading])
+    // video is compared by value: a new object for the same link must not remount the player.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video && videoLink(video), loading])
 
   const touch = () => {
     rev.current++
@@ -192,14 +199,12 @@ export function LessonBuilder() {
 
   const loadVideo = () => {
     if (!videoInput.trim()) return // blurring an empty field isn't an error
-    const vid = parseYouTubeId(videoInput)
-    if (!vid && /edpuzzle\.com/i.test(videoInput))
-      return setVideoError("That's an Edpuzzle link. Oasis plays the video from YouTube: open the video on YouTube and paste that link.")
-    if (!vid) return setVideoError("That doesn't look like a YouTube link.")
-    if (vid === youtubeId) return
+    const vid = parseVideo(videoInput)
+    if (!vid) return setVideoError(videoLinkProblem(videoInput))
+    if (sameVideo(vid, video)) return
     setVideoError(null)
     setDuration(null)
-    setYoutubeId(vid)
+    setVideo(vid)
     touch()
   }
 
@@ -270,7 +275,7 @@ export function LessonBuilder() {
     setImportNote({ added: r.questions.length, needAnswer: r.questions.filter((q) => q.kind === 'mc' && q.correct_index === null).length, warnings: r.warnings })
     if (r.youtubeId) {
       setVideoInput(`https://youtu.be/${r.youtubeId}`)
-      setYoutubeId(r.youtubeId)
+      setVideo({ kind: 'youtube', id: r.youtubeId })
     }
     if (!r.questions.length) return
     setQuestions(r.questions.map(toDraft).sort((a, b) => a.at_s - b.at_s))
@@ -281,7 +286,7 @@ export function LessonBuilder() {
   // ---- save
   const problems = (): string[] => {
     const out: string[] = []
-    const vp = videoProblem(videoInput, youtubeId, duration)
+    const vp = videoProblem(videoInput, video, duration)
     if (vp) out.push(vp)
     if (!title.trim()) out.push('Give the lesson a title.')
     questions.forEach((q, i) => {
@@ -314,7 +319,8 @@ export function LessonBuilder() {
         subject: subject.trim(),
         class_id: classId || null,
         shared,
-        youtube_id: youtubeId,
+        youtube_id: video?.kind === 'youtube' ? video.id : null,
+        video_url: video?.kind === 'file' ? video.url : null,
         duration_s: duration,
         require_fullscreen: fullscreen,
         ai_grade_short: aiGrade,
@@ -438,15 +444,16 @@ export function LessonBuilder() {
       <div className="builder-grid">
       <section className="stack builder-media">
         <label>
-          YouTube link
+          Video link
           <span className="row">
             <input className="text grow" value={videoInput} onChange={(e) => setVideoInput(e.target.value)} onBlur={loadVideo}
               onKeyDown={(e) => e.key === 'Enter' && loadVideo()} placeholder="https://www.youtube.com/watch?v=…" />
             <button onClick={loadVideo}>Load</button>
           </span>
+          <span className="muted small">A YouTube link, or a link to a video file ({VIDEO_FILE_TYPES}) from {ALLOWED_VIDEO_SITES}.</span>
         </label>
         {videoError && <p className="error">{videoError}</p>}
-        <div ref={playerEl} className="video" hidden={!youtubeId} />
+        <div ref={playerEl} className="video" hidden={!video} />
         {duration !== null && <p className="muted small">Video length {formatTime(duration)}</p>}
         <div className="builder-settings stack">
           <label>

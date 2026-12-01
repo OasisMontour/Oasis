@@ -37,7 +37,9 @@ export function multiResponse(picked: ReadonlySet<number>): string {
 export type StudentLesson = {
   attempt_id: string
   title: string
-  youtube_id: string
+  /** Exactly one of youtube_id / video_url is set (video files: 20261202000000_video_files.sql). */
+  youtube_id: string | null
+  video_url?: string | null
   duration_s: number
   require_fullscreen: boolean
   /** Show Correct / Incorrect after a choice answer is locked in (beta item 11). Missing on old servers = off. */
@@ -197,7 +199,7 @@ export type StudentAssignmentRow = {
   id: string
   due_at: string | null
   created_at: string
-  lessons: { title: string; duration_s: number; youtube_id: string } | null
+  lessons: { title: string; duration_s: number; youtube_id: string | null; video_url?: string | null } | null
   class_id?: string
   classes: { name: string } | null
   attempts: { max_watched_s: number; finished_at: string | null }[] | null

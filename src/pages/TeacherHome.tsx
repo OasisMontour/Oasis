@@ -7,13 +7,15 @@ import { AssignDialog } from '../components/AssignDialog'
 import { TeacherBar } from '../components/TeacherBar'
 import { checkClassroomPost, classroomStatus, makeClassroomDraft, type AssignmentLink } from '../lib/assign'
 import { formatTime } from '../lib/time'
+import { lessonVideo, thumbnailUrl } from '../lib/videoFile'
 
 export type ClassRow = { id: string; name: string; enrollments: { count: number }[]; roster_entries: { count: number }[]; assignments: { count: number }[] }
 type LessonRow = {
   id: string
   title: string
   class_id: string | null
-  youtube_id: string
+  youtube_id: string | null
+  video_url: string | null
   duration_s: number
   created_at: string
   questions: { count: number }[]
@@ -39,7 +41,7 @@ export function TeacherHome() {
       supabase.from('classes').select('id, name, enrollments(count), roster_entries(count), assignments(count)').eq('teacher_id', profile.id).order('name'),
       supabase
         .from('lessons')
-        .select('id, title, class_id, youtube_id, duration_s, created_at, questions(count), assignments(id, class_id, due_at, google_coursework_id, google_coursework_state, google_coursework_url)')
+        .select('id, title, class_id, youtube_id, video_url, duration_s, created_at, questions(count), assignments(id, class_id, due_at, google_coursework_id, google_coursework_state, google_coursework_url)')
         .eq('teacher_id', profile.id)
         .order('created_at', { ascending: false }),
     ])
@@ -163,6 +165,7 @@ function LessonRowItem({
   const [busy, setBusy] = useState(false)
   const assigned = new Set(lesson.assignments.map((a) => a.class_id))
   const nQuestions = lesson.questions[0]?.count ?? 0
+  const thumb = thumbnailUrl(lessonVideo(lesson))
   const className = classes.find((c) => c.id === lesson.class_id)?.name
 
   const draft = async (assignmentId: string) => {
@@ -184,7 +187,11 @@ function LessonRowItem({
 
   return (
     <li className="lesson-item">
-      <img className="lesson-thumb" src={`https://i.ytimg.com/vi/${lesson.youtube_id}/mqdefault.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+      {thumb ? (
+        <img className="lesson-thumb" src={thumb} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+      ) : (
+        <span className="lesson-thumb lesson-thumb-file" aria-hidden="true">▶</span>
+      )}
       <div className="lesson-main">
         <div className="lesson-head">
           <Link to={`/teacher/lessons/${lesson.id}`} className="lesson-title">{lesson.title}</Link>

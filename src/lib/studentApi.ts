@@ -9,7 +9,7 @@ export async function listMyAssignments(): Promise<{ rows: StudentAssignmentRow[
   const [a, e] = await Promise.all([
     supabase
       .from('assignments')
-      .select('id, class_id, due_at, created_at, lessons(title, duration_s, youtube_id), classes(name), attempts(max_watched_s, finished_at)')
+      .select('id, class_id, due_at, created_at, lessons(title, duration_s, youtube_id, video_url), classes(name), attempts(max_watched_s, finished_at)')
       .order('created_at', { ascending: false }),
     supabase.from('enrollments').select('class_id', { count: 'exact', head: true }),
   ])

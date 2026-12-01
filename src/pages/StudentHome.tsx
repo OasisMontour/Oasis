@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { REMOVED_TEXT, type MyRequest } from '../lib/teacherSignup'
 import { assignmentStatus, dueLabel, progressPct, splitAssignments, type StudentAssignmentRow } from '../lib/player'
 import { formatTime } from '../lib/time'
+import { lessonVideo, thumbnailUrl } from '../lib/videoFile'
 import { StudentShell } from '../components/StudentShell'
 
 // Most students arrive straight from the Classroom link and never see this. It's a to-do list.
@@ -120,11 +121,11 @@ export function AssignmentRow({ a }: { a: StudentAssignmentRow }) {
   const status = assignmentStatus(a)
   const due = status === 'done' ? null : dueLabel(a.due_at)
   const pct = progressPct(a)
-  const yt = a.lessons?.youtube_id
+  const thumb = a.lessons ? thumbnailUrl(lessonVideo(a.lessons)) : null
   return (
     <li>
       <Link to={`/student/assignments/${a.id}`} className={`s-row ${status}`}>
-        {yt ? <img className="s-thumb" src={`https://i.ytimg.com/vi/${yt}/mqdefault.jpg`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="s-thumb" />}
+        {thumb ? <img className="s-thumb" src={thumb} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} /> : <span className="s-thumb" />}
         <span className="s-row-text">
           <strong>{a.lessons?.title ?? 'Video lesson'}</strong>
           <span className="s-muted">

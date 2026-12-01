@@ -6,7 +6,7 @@
 
 ## 1. Purpose and scope
 
-1.1 The Provider runs Oasis, an online service that lets District teachers assign interactive YouTube video lessons and review student results (the "Service"), described in Exhibit A.
+1.1 The Provider runs Oasis, an online service that lets District teachers assign interactive video lessons (YouTube, or video files from public .gov, .edu, .mil, archive.org and Wikimedia Commons sources) and review student results (the "Service"), described in Exhibit A.
 
 1.2 This Agreement covers all information about District students and staff that the Provider receives or creates while providing the Service, including information that identifies a student, alone or combined with other information ("Student Data"). Student Data that is part of a student's education records stays an education record under FERPA.
 
@@ -87,7 +87,7 @@
 
 ## Exhibit A: Description of the Service
 
-Oasis lets teachers build lessons from YouTube videos with timestamped multiple-choice and short-answer questions; import classes and rosters from Google Classroom; post assignments to Google Classroom; and review student progress, answers, scores, and focus events. Students sign in with their school Google account and watch assigned lessons in fullscreen; the Service prevents skipping ahead and records when a student leaves the lesson. Multiple-choice answers are graded automatically. Teachers may optionally turn on AI-suggested grades for short answers and may send scores to Google Classroom.
+Oasis lets teachers build lessons from YouTube videos or public video files with timestamped multiple-choice and short-answer questions; import classes and rosters from Google Classroom; post assignments to Google Classroom; and review student progress, answers, scores, and focus events. Students sign in with their school Google account and watch assigned lessons in fullscreen; the Service prevents skipping ahead and records when a student leaves the lesson. Multiple-choice answers are graded automatically. Teachers may optionally turn on AI-suggested grades for short answers and may send scores to Google Classroom.
 
 ## Exhibit B: Data elements
 
@@ -111,6 +111,7 @@ Not collected: passwords, birthdates, addresses, phone numbers, student ID numbe
 | Supabase, Inc. | Database, authentication, server functions | All Student Data | United States |
 | Vercel, Inc. | Website hosting | IP addresses, request logs | United States and global edge network |
 | Google LLC | Sign-in, Classroom API, YouTube embedded player | Sign-in; assignments and grades the teacher sends to Classroom; video requests from the student's browser | United States |
+| The public site hosting a lesson's video file (.gov, .edu, .mil, archive.org, Wikimedia Commons), only for lessons that use one | Video file delivery | Video requests from the student's browser; no Student Data | Varies |
 | Cloudflare, Inc. (Workers AI); Groq, Inc.; Cerebras Systems Inc. | AI grade suggestions, only on lessons where the teacher turns them on | Question text, teacher's expected answer, student's answer text. No names, emails, or IDs | United States |
 
 ## Exhibit D: Security measures
