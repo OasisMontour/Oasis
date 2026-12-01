@@ -579,4 +579,9 @@ export const ru: Dict = {
   "✓ Picked": "✓ Выбрано",
   "✓ correct": "✓ верно",
   "✗ Picked": "✗ Выбрано",
+  "Keep the first {n}": "Оставить первые {n}",
+  "Brought over this video and its transcript (YouTube's auto-generated captions, so expect some wrong words). The transcript is in \"Draft questions with AI\" below. Check it, then draft questions or write your own.": "Видео и его расшифровка перенесены (автоматические субтитры YouTube, так что возможны ошибки в словах). Расшифровка находится ниже, в блоке «Составить вопросы с ИИ». Проверьте её, затем составьте вопросы или напишите свои.",
+  "Brought over this video and its transcript. The transcript is in \"Draft questions with AI\" below. Check it, then draft questions or write your own.": "Видео и его расшифровка перенесены. Расшифровка находится ниже, в блоке «Составить вопросы с ИИ». Проверьте её, затем составьте вопросы или напишите свои.",
+  "Brought over this video. It has no captions on YouTube, so there's no transcript: write questions yourself or paste your own notes into the AI box.": "Видео перенесено. На YouTube у него нет субтитров, поэтому расшифровки нет: напишите вопросы сами или вставьте свои заметки в блок ИИ.",
+  "Brought over this video, but couldn't read its transcript. On YouTube, open ⋯ › Show transcript and copy it into the AI box below.": "Видео перенесено, но прочитать его расшифровку не удалось. На YouTube откройте ⋯ › «Показать расшифровку» и скопируйте её в блок ИИ ниже.",
 }

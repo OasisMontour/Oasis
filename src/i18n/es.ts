@@ -579,4 +579,9 @@ export const es: Dict = {
   "✓ Picked": "✓ Elegida",
   "✓ correct": "✓ correcta",
   "✗ Picked": "✗ Elegida",
+  "Keep the first {n}": "Conservar los primeros {n}",
+  "Brought over this video and its transcript (YouTube's auto-generated captions, so expect some wrong words). The transcript is in \"Draft questions with AI\" below. Check it, then draft questions or write your own.": "Se trajo este video y su transcripción (subtítulos automáticos de YouTube, así que puede haber palabras equivocadas). La transcripción está abajo, en «Crear preguntas con IA». Revísala y luego crea preguntas o escribe las tuyas.",
+  "Brought over this video and its transcript. The transcript is in \"Draft questions with AI\" below. Check it, then draft questions or write your own.": "Se trajo este video y su transcripción. La transcripción está abajo, en «Crear preguntas con IA». Revísala y luego crea preguntas o escribe las tuyas.",
+  "Brought over this video. It has no captions on YouTube, so there's no transcript: write questions yourself or paste your own notes into the AI box.": "Se trajo este video. No tiene subtítulos en YouTube, así que no hay transcripción: escribe las preguntas tú mismo o pega tus propias notas en el cuadro de IA.",
+  "Brought over this video, but couldn't read its transcript. On YouTube, open ⋯ › Show transcript and copy it into the AI box below.": "Se trajo este video, pero no se pudo leer su transcripción. En YouTube, abre ⋯ › Mostrar transcripción y cópiala en el cuadro de IA de abajo.",
 }
