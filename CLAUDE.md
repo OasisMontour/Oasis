@@ -7,11 +7,12 @@ All edits, creations, and additions in this repository are credited to
 
 ```bash
 git config user.name "Ty Christopher Black"
-git config user.email "96189509+wyattKnn132r4tyu@users.noreply.github.com"
+git config user.email "tyblack2011@icloud.com"
 ```
 
-- Every commit's author must be Ty Christopher Black (use the no-reply email
-  above; never a personal or school email).
+- Every commit's author and committer must be Ty Christopher Black with the
+  email above (Ty's own GitHub-linked address, chosen by Ty). Never use the
+  repository owner's no-reply address or a school email.
 - Credit lines in new files, docs, or pages name Ty Christopher Black.
 - See `AUTHORS`.
 
