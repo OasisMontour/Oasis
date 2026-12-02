@@ -16,6 +16,8 @@ export function StudentShell({ children }: { children: ReactNode }) {
         <nav className="s-nav" aria-label={tx("Student")}>
           <NavLink to="/student" end>{tx("To-do")}</NavLink>
           <NavLink to="/student/classes">{tx("Classes")}</NavLink>
+          <NavLink to="/student/join">{tx("Join game")}</NavLink>
+          <NavLink to="/student/games">{tx("Games")}</NavLink>
           <NavLink to="/student/settings">{tx("Settings")}</NavLink>
         </nav>
         <Link className="s-btn ghost" to={`/report?from=${encodeURIComponent(pathname)}`}>

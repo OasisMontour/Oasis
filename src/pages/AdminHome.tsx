@@ -49,7 +49,7 @@ export function AdminHome() {
   return (
     <main className="page admin">
       <header className="bar">
-        <Brand suffix="admin" />
+        <Brand suffix="admin" to="/admin" />
         <span className="muted">{profile?.email}</span>
         <Link to="/changelog">Changelog</Link>
         <Link className="button" to={profile?.role === 'teacher' ? '/teacher' : '/student'}>Back to app</Link>

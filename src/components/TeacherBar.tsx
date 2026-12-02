@@ -12,6 +12,7 @@ export function TeacherBar() {
       <Brand />
       <nav aria-label={tx("Teacher")} className="tnav">
         <NavLink to="/teacher" end>{tx("Home")}</NavLink>
+        <NavLink to="/teacher/games">{tx("Games")}</NavLink>
         <NavLink to="/teacher/settings">{tx("Settings")}</NavLink>
       </nav>
       <Link to={`/report?from=${encodeURIComponent(pathname)}`}>{tx("Report a bug")}</Link>
