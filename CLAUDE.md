@@ -47,3 +47,7 @@ Legal documents stay English only; admin pages are English only.
 - The Oasis logo links to the signed-in person's home page.
 - Testing: `npm test`, `npm run lint`, `npm run build`, and `npm run test:db` (the database tests
   need Postgres and must run as a non-root user).
+- Design: colours, radii and shadows come from the tokens in `src/index.css` (`--water`, `--r`, `--r-lg`,
+  `--shadow-1/2/3`, `--glow`, `--header-bg`). Don't add one-off colours or shadows; add a token instead.
+  Buttons: the generic hover changes only the border and shadow, never the background, so coloured
+  controls (answer tiles, player controls) keep their colour.

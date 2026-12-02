@@ -139,7 +139,8 @@ fieldset.p-choices .p-ans b { border-radius: 4px; }
 .s-nav a { white-space: nowrap; flex: none; }
 @media (max-width: 560px) {
   .s-top { flex-wrap: wrap; }
-  .s-nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px; }
+  .s-nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px;
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
   .s-nav::-webkit-scrollbar { display: none; }
   .s-nav a { padding: 8px 10px; }
 }
@@ -165,3 +166,21 @@ fieldset.p-choices .p-ans b { border-radius: 4px; }
 :root[data-theme='dark'][data-contrast='high'] {
   --s-muted: #d3ddd8; --s-line: #8a9b94; --muted: #d3ddd8; --line: #8a9b94; --line-2: #a9b8b1;
 }
+
+/* ---------------------------------------------------------------- polish: student side */
+.s-top { position: sticky; top: 0; z-index: 20; padding: 12px 24px; background: var(--header-bg);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--s-line); }
+.s-nav a { min-height: 36px; border-radius: var(--r); font-weight: 600; font-size: .9375rem; }
+.s-nav a.active { background: var(--s-water-soft); color: var(--water-deep); }
+.s-btn { min-height: 40px; padding: 0 16px; border-radius: var(--r); box-shadow: var(--shadow-1); }
+.s-btn:hover:not(:disabled) { border-color: var(--line-hover); box-shadow: var(--shadow-2); }
+.s-btn.ghost { background: transparent; box-shadow: none; }
+.s-btn.primary { box-shadow: 0 1px 2px rgb(10 87 84 / .28), inset 0 1px 0 rgb(255 255 255 / .14); }
+.s-btn.primary:hover:not(:disabled) { background: var(--water-deep); box-shadow: 0 6px 16px -6px rgb(10 87 84 / .45); }
+.s-btn.big { min-height: 52px; border-radius: 12px; }
+.s-card, .s-empty, .s-list { border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.s-row { border-radius: var(--r-lg); }
+.s-list .s-row:hover { background: var(--row-hover); }
+.s-main { padding: 28px 24px 56px; }
+.s-main h1 { font-size: 2.1rem; letter-spacing: -.02em; }
+.s-pill { border-radius: 999px; padding: 4px 12px; font-size: .8125rem; }
