@@ -24,6 +24,8 @@ import { StudentGames } from './pages/StudentGames'
 import { StudentJoin } from './pages/StudentJoin'
 import { StudentGame } from './pages/StudentGame'
 import { StudentPractice } from './pages/StudentPractice'
+import { StudentCharacter } from './pages/StudentCharacter'
+import { TeacherCharacters } from './pages/TeacherCharacters'
 import { LegalFooter } from './components/LegalFooter'
 import { BetaBanner } from './components/BetaBanner'
 import { RosterAutoSync } from './components/RosterAutoSync'
@@ -51,6 +53,7 @@ export default function App() {
           <Route path="/teacher/games/sets/new" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
           <Route path="/teacher/games/sets/:id" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
           <Route path="/teacher/games/host/:id" element={<RequireRole role="teacher"><GameHost /></RequireRole>} />
+          <Route path="/teacher/characters" element={<RequireRole role="teacher"><TeacherCharacters /></RequireRole>} />
           <Route path="/student/join" element={<RequireRole role="student"><StudentJoin /></RequireRole>} />
           <Route path="/student/games" element={<RequireRole role="student"><StudentGames /></RequireRole>} />
           <Route path="/student/games/sets/new" element={<RequireRole role="student"><GameSetEditor /></RequireRole>} />
@@ -58,6 +61,7 @@ export default function App() {
           <Route path="/student/games/host/:id" element={<RequireRole role="student"><GameHost /></RequireRole>} />
           <Route path="/student/games/:id" element={<RequireRole role="student"><StudentGame /></RequireRole>} />
           <Route path="/student/practice/:setId" element={<RequireRole role="student"><StudentPractice /></RequireRole>} />
+          <Route path="/student/character" element={<RequireRole role="student"><StudentCharacter /></RequireRole>} />
           <Route path="/teacher/assignments/:id" element={<RequireRole role="teacher"><AssignmentResults /></RequireRole>} />
           <Route path="/student" element={<RequireRole role="student"><StudentHome /></RequireRole>} />
           <Route path="/student/classes" element={<RequireRole role="student"><StudentClasses /></RequireRole>} />

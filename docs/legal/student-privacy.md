@@ -7,6 +7,7 @@ Oasis is what your teacher uses to give you video lessons with questions. Your s
 - Your name and school email, from Google and your teacher's Google Classroom class.
 - Which lessons you've watched, how far you got, and when.
 - Your answers and scores, including in class games and practice.
+- The characters you make: the animal or person you picked and the nickname you gave it.
 - When you leave fullscreen, switch tabs, or click away during a lesson.
 - How often you open Oasis and roughly how long it's open.
 - Anything you write in a bug report.
@@ -15,8 +16,9 @@ Oasis is what your teacher uses to give you video lessons with questions. Your s
 
 **Who can see your stuff**
 
-- **Your teacher** sees your progress, answers, scores, and how many times you left the lesson.
+- **Your teacher** sees your progress, answers, scores, characters, and how many times you left the lesson.
 - **Other students** can't see any of it, except in a live game: the leaderboard shows your first name, last initial and score to the other players. If a student hosts the game, anyone signed in to Oasis with the code can play, including students from other schools.
+- **Characters you make** are seen only by you and your teacher. Only your teacher can remove one. Keep nicknames school-appropriate.
 - **Question sets you write** are saved with your account. If you host a game, the players see your questions. Keep them school-appropriate.
 - **The people who run Oasis** can reach it if they need to fix a problem or keep Oasis safe. They don't browse it for fun.
 - **AI grading:** if your teacher turns it on, your short answer (but not your name or email) may be sent to an AI service to suggest a grade. Your teacher has the final say.

@@ -1,0 +1,68 @@
+/* Choose your character (student) and Characters (teacher). The drawings carry their own colours; everything
+   around them uses the site tokens so light and dark mode both work. */
+.ch-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
+.ch-card { position: sticky; top: 12px; margin-top: 0; }
+.ch-stage { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--sand-2); }
+.ch-stage svg, .ch-art svg, .ch-rart svg { display: block; width: 100%; height: 100%; }
+.ch-stage.person { background: radial-gradient(circle at 50% 45%, var(--surface) 0 38%, var(--sand-2) 39%); }
+.ch-who { margin: 0; display: grid; gap: 2px; }
+.ch-who strong { font-family: var(--display); font-size: 1.3rem; line-height: 1.15; overflow-wrap: anywhere; }
+.ch-who .s-muted:empty { display: none; }
+.ch-field { display: grid; gap: 6px; font-size: .875rem; font-weight: 700; color: var(--muted); }
+.ch-field input { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--line-2); width: 100%; }
+.ch-field input[aria-invalid='true'] { border-color: var(--danger); }
+.ch-bad { margin: 0; color: var(--danger); font-weight: 600; }
+.ch-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.ch-actions .s-btn { flex: 1 1 auto; }
+.ch-mine h2 { font-size: 1rem; margin: 6px 0 0; }
+.ch-mine p { margin: 2px 0 8px; }
+.ch-mine-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ch-mine-tile { font: inherit; padding: 0; border: 1.5px solid var(--line); border-radius: 8px; background: var(--sand-2); cursor: pointer; overflow: hidden; display: grid; color: var(--ink); }
+.ch-mine-tile .ch-art { aspect-ratio: 1; }
+.ch-mine-tile > span:last-child { font-size: .7rem; font-weight: 700; padding: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-mine-tile:hover { border-color: var(--water); }
+.ch-mine-tile.on { border-color: var(--water); box-shadow: 0 0 0 2px var(--water); }
+
+.ch-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.ch-tabs button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 8px 16px; background: transparent; color: var(--muted); cursor: pointer; }
+.ch-tabs button[aria-selected='true'] { background: var(--water); color: var(--on-water); }
+.ch-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.ch-chip { font: inherit; font-size: .875rem; font-weight: 700; border-radius: 999px; padding: 6px 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ch-chip[aria-pressed='true'] { background: var(--water); border-color: var(--water); color: var(--on-water); }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ch-tile { font: inherit; display: grid; gap: 4px; justify-items: center; padding: 6px 6px 4px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ch-tile .ch-art { width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.ch-tile.opt .ch-art { background: var(--sand-2); }
+.ch-tile > span:last-child { font-size: .8125rem; font-weight: 700; text-align: center; }
+.ch-tile:hover { border-color: var(--line-hover); }
+.ch-tile[aria-pressed='true'] { border-color: var(--water); box-shadow: 0 0 0 2px var(--water); }
+.ch-swatches { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+.ch-swatch { font: inherit; display: grid; justify-items: center; gap: 6px; border: 0; background: none; color: var(--ink); cursor: pointer; font-size: .8125rem; font-weight: 700; }
+.ch-swatch i { width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: 0 0 0 1.5px var(--line-2); }
+.ch-swatch[aria-pressed='true'] i { box-shadow: 0 0 0 3px var(--water); }
+.ch-tabs button:focus-visible, .ch-chip:focus-visible, .ch-tile:focus-visible, .ch-swatch:focus-visible, .ch-mine-tile:focus-visible, .ch-del:focus-visible {
+  outline: 3px solid var(--mint); outline-offset: 2px; }
+
+/* teacher roster */
+.ch-roster { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.ch-rtile { display: flex; flex-direction: column; gap: 2px; align-items: center; text-align: center; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.ch-rart { display: block; width: 100%; flex: none; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--sand-2); margin-bottom: 6px; }
+.ch-rtile strong { font-family: var(--display); font-size: 1.05rem; overflow-wrap: anywhere; }
+.ch-rtile .small { overflow-wrap: anywhere; }
+.ch-rtile .small:last-of-type { margin-bottom: 8px; }
+.ch-badge { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; background: var(--water); color: var(--on-water); border-radius: 999px; padding: 2px 8px; }
+.ch-del { font: inherit; font-size: .8125rem; font-weight: 700; margin-top: auto; border: 1px solid var(--line-2); background: transparent; color: var(--muted); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.ch-del.armed { border-color: var(--danger); color: var(--danger); }
+
+@media (max-width: 760px) {
+  .ch-layout { grid-template-columns: minmax(0, 1fr); }
+  .ch-card { position: static; grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
+  .ch-card > .ch-stage { grid-row: span 3; }
+  .ch-card > :not(.ch-stage) { grid-column: 2; }
+  .ch-card > .ch-mine { grid-column: 1 / -1; }
+  .ch-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ch-tile { transition: transform .12s ease; }
+  .ch-tile:hover { transform: translateY(-2px); }
+}
