@@ -9,14 +9,20 @@ import {
 } from '../lib/games'
 import { useNow, usePoll } from '../lib/usePoll'
 import { locale, tx, txn } from '../i18n'
+import { CaravanPlay } from './CaravanPlay'
 import '../games.css'
 
 /** Student: a live game. Waits in the lobby, answers each question, sees how they did and where they stand. */
 export function StudentGame() {
   const { id } = useParams()
   const { profile } = useAuth()
-  const poll = usePoll<PlayerState>(id ? () => api.state(id) : null, POLL_MS)
+  // Once a Caravan game starts, the map screen takes over (it syncs on its own).
+  const [caravan, setCaravan] = useState(false)
+  const poll = usePoll<PlayerState>(id && !caravan ? () => api.state(id) : null, POLL_MS)
   const g = poll.value
+  useEffect(() => {
+    if (g?.mode === 'caravan' && g.status !== 'lobby') setCaravan(true)
+  }, [g?.mode, g?.status])
   const now = useNow()
   const [sent, setSent] = useState<{ index: number; choice: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -29,6 +35,7 @@ export function StudentGame() {
   }, [qIndex, g?.status])
 
   if (!id) return null
+  if (caravan) return <CaravanPlay id={id} />
   if (!g)
     return (
       <StudentShell>

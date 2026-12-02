@@ -57,3 +57,21 @@ button.g-choice:hover:not(:disabled) { filter: brightness(1.08); border: 0; }
 .g-join-card { max-width: 520px; margin: 4vh auto 0; text-align: center; }
 .g-join.big { display: grid; gap: 12px; margin: 8px 0; }
 .g-join.big input { font: 800 2.4rem/1.1 var(--display); letter-spacing: .14em; text-align: center; padding: 14px; width: 100%; }
+
+/* Caravan (map mode). The map is a canvas scaled to its box; overlays sit on top of it. */
+.cv-map { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #efe3c6; touch-action: manipulation; }
+.cv-stage { position: relative; }
+.cv-hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.cv-stat { font-weight: 700; padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.cv-clock { font-size: 1.8rem; }
+.cv-over { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(16 32 30 / .45); border-radius: 8px; color: #fff; text-align: center; }
+.cv-q { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 10px; padding: 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .2); max-height: calc(100% - 24px); overflow: auto; }
+.cv-q.g-result { padding: 18px; }
+.cv-q .g-choice { min-height: 52px; font-size: 1rem; }
+.cv-prompt { margin: 0; font-weight: 700; font-size: 1.15rem; }
+.cv-tip { margin: 10px 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cv-host { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.cv-host aside h2 { margin: 0; }
+.cv-hard { display: grid; gap: 2px; padding: 10px 14px; border-radius: 8px; background: var(--sun-soft); border: 1px solid var(--sun-line); color: var(--warn-ink); }
+@media (max-width: 900px) { .cv-host { grid-template-columns: 1fr; } }

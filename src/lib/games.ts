@@ -3,8 +3,8 @@
 import { supabase } from './supabase'
 import { tx } from '../i18n'
 
-export type GameMode = 'race' | 'teams' | 'coins'
-export type GameStatus = 'lobby' | 'question' | 'reveal' | 'done'
+export type GameMode = 'race' | 'teams' | 'coins' | 'caravan'
+export type GameStatus = 'lobby' | 'question' | 'reveal' | 'play' | 'done'
 export type PowerUp = 'double' | 'shield'
 
 export type SetQuestion = { prompt: string; choices: string[]; correct_index: number | null; time_limit_s: number }
@@ -59,7 +59,10 @@ export type SoloResult = {
   question: SoloQuestion | null
 }
 
-export const MODES: readonly GameMode[] = ['race', 'teams', 'coins']
+export const MODES: readonly GameMode[] = ['race', 'teams', 'coins', 'caravan']
+/** Modes where players are split into teams as they join. Caravan has one team per camp on its map. */
+export const teamModes = (m: GameMode) => m === 'teams' || m === 'caravan'
+export const maxTeams = (m: GameMode) => (m === 'caravan' ? 4 : 6)
 export const POWER_UPS: readonly { id: PowerUp; cost: number }[] = [
   { id: 'double', cost: 300 },
   { id: 'shield', cost: 200 },
@@ -70,12 +73,13 @@ export const MAX_CHOICES = 6
 export const POLL_MS = 1000
 
 export function modeName(m: GameMode): string {
-  return m === 'race' ? tx('Speed race') : m === 'teams' ? tx('Team race') : tx('Coin rush')
+  return m === 'race' ? tx('Speed race') : m === 'teams' ? tx('Team race') : m === 'caravan' ? tx('Caravan') : tx('Coin rush')
 }
 
 export function modeBlurb(m: GameMode): string {
   if (m === 'race') return tx('Everyone for themselves. Right answers score 500 points, plus up to 500 more for speed.')
   if (m === 'teams') return tx("Students are split into teams as they join. A team's score is its players' average, so small teams aren't behind.")
+  if (m === 'caravan') return tx('Teams explore a desert map. Answering questions at wells earns water for walking; carry relics home to score. Everyone plays at their own pace.')
   return tx('Right answers earn coins, with a bonus for a streak. Between questions, players spend coins on power-ups.')
 }
 
@@ -133,7 +137,7 @@ export const api = {
     rpc<{ name: string; email: string; runs: number; best: number; best_right: number; last: string }[]>('practice_results', { p_set: setId }),
   /** classId: the class for a teacher's game; null for a student's (anyone with the code can join). */
   createGame: (setId: string, classId: string | null, mode: GameMode, teams?: number) =>
-    rpc<{ id: string; code: string }>('create_game', { p_set: setId, p_class: classId, p_mode: mode, p_teams: mode === 'teams' ? teams : null }),
+    rpc<{ id: string; code: string }>('create_game', { p_set: setId, p_class: classId, p_mode: mode, p_teams: teamModes(mode) ? teams : null }),
   /** Moves on only if the game is still at fromStatus / fromIndex (what the host's screen showed). */
   advance: (gameId: string, fromStatus?: string, fromIndex?: number) =>
     rpc<void>('game_advance', { p_game: gameId, p_from_status: fromStatus ?? null, p_from_index: fromIndex ?? null }),
