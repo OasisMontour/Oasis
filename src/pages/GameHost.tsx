@@ -5,14 +5,22 @@ import { useGamesBase } from '../lib/useGamesBase'
 import { api, CHOICE_CLASSES, CHOICE_SHAPES, formatCode, gameError, modeName, msLeftNow, POLL_MS, teamColor, teamName, type BoardRow, type HostState, type TeamRow } from '../lib/games'
 import { useNow, usePoll } from '../lib/usePoll'
 import { locale, tx, txn } from '../i18n'
+import { CaravanHost } from './CaravanHost'
+import { caravanApi, GAME_MINUTES } from '../lib/caravan'
 import '../games.css'
 
 /** Teacher: the projected game screen. Code and lobby, then each question, its reveal, and the final standings. */
 export function GameHost() {
   const { id } = useParams()
   const base = useGamesBase()
-  const poll = usePoll<HostState>(id ? () => api.hostState(id) : null, POLL_MS)
+  // Once a Caravan game starts, its own screen takes over (and its own polling).
+  const [caravan, setCaravan] = useState(false)
+  const poll = usePoll<HostState>(id && !caravan ? () => api.hostState(id) : null, POLL_MS)
   const g = poll.value
+  const [minutes, setMinutes] = useState(8)
+  useEffect(() => {
+    if (g?.mode === 'caravan' && g.status !== 'lobby') setCaravan(true)
+  }, [g?.mode, g?.status])
   const now = useNow()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -45,6 +53,7 @@ export function GameHost() {
   }, [g, msLeft, id])
 
   if (!id) return null
+  if (caravan) return <CaravanHost id={id} />
   if (!g)
     return (
       <main className="g-host">
@@ -93,7 +102,18 @@ export function GameHost() {
           </div>
           <div className="row">
             <h2 className="grow" style={{ margin: 0 }}>{tx('Who’s in')}</h2>
-            <button className="primary" onClick={next} disabled={busy || g.players.length === 0}>{tx('Start the game')}</button>
+            {g.mode === 'caravan' && (
+              <label className="row">
+                {tx('Game length')}
+                <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+                  {GAME_MINUTES.map((m) => (
+                    <option key={m} value={m}>{txn(m, '{n} minute', '{n} minutes')}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button className="primary" disabled={busy || g.players.length === 0}
+              onClick={g.mode === 'caravan' ? () => act(() => caravanApi.start(id, minutes)) : next}>{tx('Start the game')}</button>
           </div>
           {g.players.length === 0 ? (
             <p className="muted">{tx('Waiting for players…')}</p>

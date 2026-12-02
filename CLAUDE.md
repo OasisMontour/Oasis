@@ -37,6 +37,10 @@ Legal documents stay English only; admin pages are English only.
 - Class games (`/teacher/games`, `/student/games`, `/student/join`): live games with a 6-digit code
   (Speed race, Team race, Coin rush) and solo practice. Questions come from lessons, the editor, or
   Kahoot/Blooket/Gimkit spreadsheet templates (CSV or pasted cells; `src/lib/quizImport.ts`).
+- Caravan (map mode, `src/lib/caravan.ts`, `20261204000000_caravan.sql`): teams walk a fixed 32x19 map;
+  steps cost water, wells ask questions (+5 water), relics carried to camp score. The server checks every
+  step and the walking speed; clients send steps about once a second (no Realtime, to stay in the free
+  tier's limits). The map lives only in `caravan_map()` in SQL; the client gets it on the first sync.
 - Ty chose: students can make sets and host games, always on, open to any signed-in student with
   the code (other schools too), no teacher review, only a basic word filter. Teacher-hosted games
   stay limited to the teacher's class. The privacy docs say this; keep them accurate if it changes.

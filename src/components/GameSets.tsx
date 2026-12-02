@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, MODES, modeBlurb, modeName, type GameMode } from '../lib/games'
+import { api, maxTeams, MODES, modeBlurb, modeName, teamModes, type GameMode } from '../lib/games'
 import { locale, tx, txn } from '../i18n'
 import '../games.css'
 
@@ -156,11 +156,11 @@ export function HostDialog({
             </label>
           ))}
         </fieldset>
-        {mode === 'teams' && (
+        {teamModes(mode) && (
           <label className="row">
             {tx('Number of teams')}
-            <select value={teams} onChange={(e) => setTeams(Number(e.target.value))}>
-              {[2, 3, 4, 5, 6].map((n) => (
+            <select value={Math.min(teams, maxTeams(mode))} onChange={(e) => setTeams(Number(e.target.value))}>
+              {[2, 3, 4, 5, 6].filter((n) => n <= maxTeams(mode)).map((n) => (
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
@@ -168,7 +168,7 @@ export function HostDialog({
         )}
         <div className="row">
           <button onClick={onClose}>{tx('Cancel')}</button>
-          <button className="primary" disabled={(teacher && !classId) || busy} onClick={() => onStart(classId, mode, teams)}>{tx('Open the game')}</button>
+          <button className="primary" disabled={(teacher && !classId) || busy} onClick={() => onStart(classId, mode, Math.min(teams, maxTeams(mode)))}>{tx('Open the game')}</button>
         </div>
       </div>
     </div>
