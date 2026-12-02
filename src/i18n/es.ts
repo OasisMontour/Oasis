@@ -782,4 +782,5 @@ export const es: Dict = {
   "There is nothing to import. Choose a file or paste the cells.": "No hay nada que importar. Elige un archivo o pega las celdas.",
   "Use the spreadsheet template from Kahoot, Blooket or Gimkit (or any sheet with a Question column, answer columns and a correct-answer column). Choose the file saved as CSV, or select the cells in Google Sheets or Excel, copy, and paste them here. Include the header row.": "Usa la plantilla de hoja de cálculo de Kahoot, Blooket o Gimkit (o cualquier hoja con una columna de pregunta, columnas de respuestas y una columna de respuesta correcta). Elige el archivo guardado como CSV, o selecciona las celdas en Google Sheets o Excel, cópialas y pégalas aquí. Incluye la fila de encabezado.",
   "…and {n} more.": "…y {n} más.",
+  "Oasis home": "Inicio de Oasis",
 }

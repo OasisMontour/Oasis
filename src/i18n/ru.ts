@@ -782,4 +782,5 @@ export const ru: Dict = {
   "There is nothing to import. Choose a file or paste the cells.": "Импортировать нечего. Выберите файл или вставьте ячейки.",
   "Use the spreadsheet template from Kahoot, Blooket or Gimkit (or any sheet with a Question column, answer columns and a correct-answer column). Choose the file saved as CSV, or select the cells in Google Sheets or Excel, copy, and paste them here. Include the header row.": "Используйте шаблон таблицы Kahoot, Blooket или Gimkit (или любую таблицу со столбцом вопроса, столбцами ответов и столбцом правильного ответа). Выберите файл, сохранённый как CSV, или выделите ячейки в Google Таблицах или Excel, скопируйте и вставьте сюда. Включите строку заголовков.",
   "…and {n} more.": "…и ещё {n}.",
+  "Oasis home": "Главная Oasis",
 }
