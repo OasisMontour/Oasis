@@ -1,14 +1,14 @@
 /* Student side: assignment list (light) and the player (dark). Tokens from UI direction v1.1.
    Namespaced (s-*, p-*) so nothing here collides with the teacher pages' CSS. */
 :root {
-  --s-water: #0f7c78; --s-water-soft: #dcefec; --s-ink: #10201e; --s-muted: #5e6862; --s-line: #e2dac8;
-  --s-paper: #f6f2e9; --s-sun: #8f5600; --s-good: #1a6b3c; --s-bad: #b3261e; --s-night: #0c1a18; --s-mint: #9fe3d6;
+  --s-water: #0f7c78; --s-water-soft: #e4f0ec; --s-ink: #1e1d1a; --s-muted: #6b675f; --s-line: #e7e4db;
+  --s-paper: #f8f7f3; --s-sun: #8f5600; --s-good: #1a6b3c; --s-bad: #b3261e; --s-night: #0c1a18; --s-mint: #9fe3d6;
   --s-on-sun: #fff;
 }
 /* Dark theme (lib/prefs.ts). The player itself was already dark; its question panel and cards follow the theme. */
 :root[data-theme='dark'] {
-  --s-water: #4fc2b7; --s-water-soft: #173a36; --s-ink: #e4ece8; --s-muted: #9aa9a3; --s-line: #2c3b36;
-  --s-paper: #101918; --s-sun: #e8ab52; --s-good: #78d39b; --s-bad: #f2948a; --s-on-sun: #1d1405;
+  --s-water: #5cc4b9; --s-water-soft: #1e3532; --s-ink: #ecebe6; --s-muted: #a6a299; --s-line: #363431;
+  --s-paper: #1f1e1c; --s-sun: #e8ab52; --s-good: #78d39b; --s-bad: #f2948a; --s-on-sun: #1d1405;
 }
 
 .s-btn { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--s-ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -165,3 +165,20 @@ fieldset.p-choices .p-ans b { border-radius: 4px; }
 :root[data-theme='dark'][data-contrast='high'] {
   --s-muted: #d3ddd8; --s-line: #8a9b94; --muted: #d3ddd8; --line: #8a9b94; --line-2: #a9b8b1;
 }
+
+/* Dec 4 calm pass (student side): quiet nav and buttons, rounded single-surface lists. The player keeps its own
+   dark stage; only its cards pick up the softer radius. */
+.s-top { border-bottom: 0; padding: 16px 24px; }
+.s-nav a { font-weight: 500; }
+.s-nav a.active { color: var(--s-ink); background: var(--sand-2); }
+.s-nav a:focus-visible, .s-btn:focus-visible, .s-row:focus-visible { outline: 2px solid var(--s-water); }
+.s-btn { border: 1px solid var(--line); font-weight: 500; transition: background-color .12s; }
+.s-btn:hover:not(:disabled) { background: var(--sand-2); }
+.s-btn.primary { border-color: var(--s-water); box-shadow: none; font-weight: 600; }
+.s-btn.primary:hover:not(:disabled) { background: var(--water-deep); }
+.s-main { padding: 24px; }
+.s-main h1 { font-weight: 600; }
+.s-list, .s-card, .s-empty { border-radius: 12px; }
+.s-card { padding: 20px 22px; }
+.s-pill { font-weight: 600; border-radius: 999px; padding: 5px 14px; }
+.p-card, .p-panel { border-radius: 12px; }
