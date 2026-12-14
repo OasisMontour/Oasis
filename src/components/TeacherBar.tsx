@@ -5,15 +5,15 @@ import { tx } from '../i18n'
 
 /** Header for teacher pages: Lessons, Settings, Report a bug (always visible), Admin, Sign out. */
 export function TeacherBar() {
-  const { isAdmin, signOut } = useAuth()
+  const { isAdmin, gamesOn, signOut } = useAuth()
   const { pathname } = useLocation()
   return (
     <header className="bar teacher-bar">
       <Brand />
       <nav aria-label={tx("Teacher")} className="tnav">
         <NavLink to="/teacher" end>{tx("Home")}</NavLink>
-        <NavLink to="/teacher/games">{tx("Games")}</NavLink>
-        <NavLink to="/teacher/characters">{tx("Characters")}</NavLink>
+        {gamesOn && <NavLink to="/teacher/games">{tx("Games")}</NavLink>}
+        {gamesOn && <NavLink to="/teacher/characters">{tx("Characters")}</NavLink>}
         <NavLink to="/teacher/settings">{tx("Settings")}</NavLink>
       </nav>
       <Link to={`/report?from=${encodeURIComponent(pathname)}`}>{tx("Report a bug")}</Link>

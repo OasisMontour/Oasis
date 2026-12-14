@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleClassroom, type ClaimResult, type Deps, type RecheckTarget, type TeacherEvidence } from './classroomHandler.ts'
 import { CLASSROOM_SCOPES } from './scopes.ts'
 import { decryptToken, encryptToken } from './tokenCrypto.ts'
@@ -250,6 +250,13 @@ describe('teacher sign-up (claim_teacher)', () => {
 })
 
 describe('auto-post to Classroom', () => {
+  // The fixture's due date is Dec 8 2026 and past due dates are dropped, so pin "now" before it.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T12:00:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('creates an unpublished draft with a link, due date in UTC and 100 points, then records the coursework id', async () => {
     const t = setup()
     await t.call({ action: 'connect', refresh_token: 'good-refresh' })

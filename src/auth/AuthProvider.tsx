@@ -14,6 +14,8 @@ type AuthState = {
   /** Looking up the profile / admin status failed. Guards show a retry instead of guessing. */
   profileError: boolean
   adminError: boolean
+  /** Games, Caravan and characters are switched on from /admin (app_settings). UI hint only: the server refuses game calls while off. */
+  gamesOn: boolean
   signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
   /**
@@ -33,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false)
   const [profileError, setProfileError] = useState(false)
   const [adminError, setAdminError] = useState(false)
+  const [gamesOn, setGamesOn] = useState(false)
   const [loading, setLoading] = useState(true)
   const [profileVersion, setProfileVersion] = useState(0)
 
@@ -66,7 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     Promise.all([
       supabase.from('profiles').select('id, role, name, email').eq('id', userId).single(),
       supabase.rpc('is_admin'),
-    ]).then(([p, a]) => {
+      supabase.rpc('app_flags'),
+    ]).then(([p, a, f]) => {
       if (cancelled) return
       if (p.error) console.error('Could not load profile', p.error)
       const st = accountState(p as { data: Profile | null; error: { code?: string; message?: string } | null }, a)
@@ -74,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(st.isAdmin)
       setProfileError(st.profileError)
       setAdminError(st.adminError)
+      // If the switch can't be read, keep games hidden (the pilot default) rather than show pages the server refuses.
+      setGamesOn(!f.error && (f.data as { games?: boolean } | null)?.games === true)
       setLoading(false)
     })
     return () => {
@@ -120,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ loading, session, profile, isAdmin, profileError, adminError, signInWithGoogle, signOut, connectClassroom, refreshProfile: () => setProfileVersion((v) => v + 1) }}
+      value={{ loading, session, profile, isAdmin, profileError, adminError, gamesOn, signInWithGoogle, signOut, connectClassroom, refreshProfile: () => setProfileVersion((v) => v + 1) }}
     >
       {children}
     </AuthContext.Provider>

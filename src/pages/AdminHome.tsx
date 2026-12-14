@@ -16,20 +16,24 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString([], { m
 // Admin page for the Oasis team. Overview, teacher sign-ups, and teacher access (approve, pre-approve, remove).
 // Students are minors: the server only ever sends counts for them, never names or emails.
 export function AdminHome() {
-  const { profile, signOut } = useAuth()
+  const { profile, signOut, refreshProfile } = useAuth()
   const [data, setData] = useState<AdminDashboard | null>(null)
   const [usage, setUsage] = useState<AdminUsage | null>(null)
   const [ai, setAi] = useState<AdminAiUsage | null>(null)
+  const [gamesOn, setGamesOn] = useState<boolean | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const [d, u, a] = await Promise.all([supabase.rpc('admin_dashboard'), supabase.rpc('admin_usage'), supabase.rpc('admin_ai_usage')])
-    const err = d.error?.message ?? u.error?.message ?? a.error?.message
+    const [d, u, a, f] = await Promise.all([
+      supabase.rpc('admin_dashboard'), supabase.rpc('admin_usage'), supabase.rpc('admin_ai_usage'), supabase.rpc('app_flags'),
+    ])
+    const err = d.error?.message ?? u.error?.message ?? a.error?.message ?? f.error?.message
     if (err) setError(`Couldn't load the admin dashboard: ${err}`)
     if (!d.error) setData(d.data as AdminDashboard)
     if (!u.error) setUsage(u.data as AdminUsage)
     if (!a.error) setAi(a.data as AdminAiUsage)
+    if (!f.error) setGamesOn((f.data as { games?: boolean } | null)?.games === true)
   }, [])
   useEffect(() => {
     load()
@@ -76,6 +80,17 @@ export function AdminHome() {
 
       {ai && <AiUsage ai={ai} onChange={changed} onError={reportError} />}
 
+      {gamesOn !== null && (
+        <GamesSwitch
+          on={gamesOn}
+          onChange={async (msg) => {
+            refreshProfile()  // so this browser's menus pick up the change too
+            await changed(msg)
+          }}
+          onError={reportError}
+        />
+      )}
+
       <Teachers
         teachers={data?.teachers ?? null}
         usage={usage?.teachers ?? []}
@@ -116,6 +131,41 @@ const AUDIT_VERB: Record<string, string> = {
   remove_domain: 'removed trusted domain',
   ai_on: 'turned on',
   ai_off: 'turned off',
+  games_on: 'turned on',
+  games_off: 'turned off',
+}
+
+// Pilot switch (Dec 14): the pilot is video lessons only. Off hides Games, Join game and Characters for
+// everyone and the server refuses new games, sets, practice and characters. Nothing is deleted.
+function GamesSwitch({ on, onChange, onError }: { on: boolean; onChange: (msg: string) => Promise<void>; onError: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const flip = async () => {
+    const ask = on
+      ? 'Turn games off for everyone? Games, Join game and Characters disappear, and games in progress can no longer be joined.'
+      : 'Turn games on for everyone? Teachers and students get Games, Join game and Characters, and students can host games open to any school.'
+    if (!window.confirm(ask)) return
+    setBusy(true)
+    const { error } = await supabase.rpc('admin_set_games_enabled', { p_enabled: !on })
+    setBusy(false)
+    if (error) return onError(`Couldn't change games: ${error.message}`)
+    await onChange(on ? 'Games are off for everyone.' : 'Games are on for everyone.')
+  }
+  return (
+    <section>
+      <div className="section-head">
+        <h2>
+          Games <span className={on ? 'tag' : 'tag warn'}>{on ? 'on' : 'off'}</span>
+        </h2>
+        <button className={on ? 'small danger' : 'small primary'} disabled={busy} onClick={flip}>
+          {on ? 'Turn games off' : 'Turn games on'}
+        </button>
+      </div>
+      <p className="muted small">
+        Live games, Caravan, solo practice and characters. Off for the pilot so it's just video lessons. Turning it on or off
+        needs no deploy; people see the change the next time they load a page.
+      </p>
+    </section>
+  )
 }
 
 function Usage({ usage }: { usage: AdminUsage }) {

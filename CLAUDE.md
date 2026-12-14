@@ -41,6 +41,11 @@ Legal documents stay English only; admin pages are English only.
   steps cost water, wells ask questions (+5 water), relics carried to camp score. The server checks every
   step and the walking speed; clients send steps about once a second (no Realtime, to stay in the free
   tier's limits). The map lives only in `caravan_map()` in SQL; the client gets it on the first sync.
+- Games switch (Dec 14, Wyatt): the pilot is video lessons only. Games, Caravan and characters are hidden
+  and refused by the server until an admin turns them on in /admin (`app_settings.games_enabled`, default off,
+  `20261206000000_games_flag.sql`). Game entry RPCs are thin wrappers over `*_ungated` functions: if you
+  `create or replace` one of them, keep the `perform require_games();` line (`47_games_flag_test.sql` checks).
+  New game pages use `<RequireRole ... games>`; new game nav links check `gamesOn`.
 - Ty chose: students can make sets and host games, always on, open to any signed-in student with
   the code (other schools too), no teacher review, only a basic word filter. Teacher-hosted games
   stay limited to the teacher's class. The privacy docs say this; keep them accurate if it changes.

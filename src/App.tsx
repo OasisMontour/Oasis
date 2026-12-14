@@ -49,19 +49,20 @@ export default function App() {
           <Route path="/teacher/settings" element={<RequireRole role="teacher"><TeacherSettings /></RequireRole>} />
           <Route path="/teacher/lessons/new" element={<RequireRole role="teacher"><LessonBuilder /></RequireRole>} />
           <Route path="/teacher/lessons/:id" element={<RequireRole role="teacher"><LessonBuilder /></RequireRole>} />
-          <Route path="/teacher/games" element={<RequireRole role="teacher"><TeacherGames /></RequireRole>} />
-          <Route path="/teacher/games/sets/new" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
-          <Route path="/teacher/games/sets/:id" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
-          <Route path="/teacher/games/host/:id" element={<RequireRole role="teacher"><GameHost /></RequireRole>} />
-          <Route path="/teacher/characters" element={<RequireRole role="teacher"><TeacherCharacters /></RequireRole>} />
-          <Route path="/student/join" element={<RequireRole role="student"><StudentJoin /></RequireRole>} />
-          <Route path="/student/games" element={<RequireRole role="student"><StudentGames /></RequireRole>} />
-          <Route path="/student/games/sets/new" element={<RequireRole role="student"><GameSetEditor /></RequireRole>} />
-          <Route path="/student/games/sets/:id" element={<RequireRole role="student"><GameSetEditor /></RequireRole>} />
-          <Route path="/student/games/host/:id" element={<RequireRole role="student"><GameHost /></RequireRole>} />
-          <Route path="/student/games/:id" element={<RequireRole role="student"><StudentGame /></RequireRole>} />
-          <Route path="/student/practice/:setId" element={<RequireRole role="student"><StudentPractice /></RequireRole>} />
-          <Route path="/student/character" element={<RequireRole role="student"><StudentCharacter /></RequireRole>} />
+          {/* Games, Caravan and characters: hidden (redirect home) while games are switched off in /admin. */}
+          <Route path="/teacher/games" element={<RequireRole role="teacher" games><TeacherGames /></RequireRole>} />
+          <Route path="/teacher/games/sets/new" element={<RequireRole role="teacher" games><GameSetEditor /></RequireRole>} />
+          <Route path="/teacher/games/sets/:id" element={<RequireRole role="teacher" games><GameSetEditor /></RequireRole>} />
+          <Route path="/teacher/games/host/:id" element={<RequireRole role="teacher" games><GameHost /></RequireRole>} />
+          <Route path="/teacher/characters" element={<RequireRole role="teacher" games><TeacherCharacters /></RequireRole>} />
+          <Route path="/student/join" element={<RequireRole role="student" games><StudentJoin /></RequireRole>} />
+          <Route path="/student/games" element={<RequireRole role="student" games><StudentGames /></RequireRole>} />
+          <Route path="/student/games/sets/new" element={<RequireRole role="student" games><GameSetEditor /></RequireRole>} />
+          <Route path="/student/games/sets/:id" element={<RequireRole role="student" games><GameSetEditor /></RequireRole>} />
+          <Route path="/student/games/host/:id" element={<RequireRole role="student" games><GameHost /></RequireRole>} />
+          <Route path="/student/games/:id" element={<RequireRole role="student" games><StudentGame /></RequireRole>} />
+          <Route path="/student/practice/:setId" element={<RequireRole role="student" games><StudentPractice /></RequireRole>} />
+          <Route path="/student/character" element={<RequireRole role="student" games><StudentCharacter /></RequireRole>} />
           <Route path="/teacher/assignments/:id" element={<RequireRole role="teacher"><AssignmentResults /></RequireRole>} />
           <Route path="/student" element={<RequireRole role="student"><StudentHome /></RequireRole>} />
           <Route path="/student/classes" element={<RequireRole role="student"><StudentClasses /></RequireRole>} />
