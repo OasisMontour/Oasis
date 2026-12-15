@@ -51,6 +51,15 @@ export function StudentGames() {
     <StudentShell>
       <h1>{tx('Games')}</h1>
       <GameUnlockCard state={unlock} />
+      <Link className="s-arcade" to="/student/football">
+        <span className="s-arcade-ball" aria-hidden="true" />
+        <span>
+          <strong>Dune League Football</strong>
+          <span>{tx('Build a team, call plays, win the Oasis Cup. Your season saves as you play.')}</span>
+        </span>
+        <span className="s-btn primary">{unlock && !unlock.unlocked ? '🔒 ' + tx('Locked') : tx('Play')}</span>
+      </Link>
+
       <section className="s-card">
         <h2>{tx('Join a game')}</h2>
         <JoinGameForm />
