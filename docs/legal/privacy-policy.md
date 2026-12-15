@@ -66,6 +66,7 @@ We **never**: sell or rent personal information; use it for advertising, includi
 ## 4. Who can see it
 
 - **Teachers** see their own lessons, and the names, emails, progress, answers, scores, focus events, and characters (pictures and nicknames) of students in their own classes. Teachers can't see other teachers' classes.
+- **Other teachers** see a lesson or question set only if its teacher shares it in the teacher library, and then they see it with that teacher's name. A teacher can let others join a shared lesson or set as co-editors: co-editors can edit it and use it with their own classes, and the teacher sees the names of the co-editors who joined. Teachers never see each other's students, answers or results, and nothing students make or answer is shared in the library.
 - **Students** see their own assignments, progress, and scores. They never see other students' work or the answer key. In a live class game, players see the top of the leaderboard (first name, last initial, and score) and the right answer once each question is over.
 - **Oasis admins** (the people who run Oasis) see teacher accounts, teacher sign-up requests, bug reports, and usage totals. Like any operator, we can technically reach the database. We only look at student-level data when we need to: to fix a problem, answer a school's request, or keep Oasis secure.
 - **Service providers** that run parts of Oasis for us, under their own security and privacy terms. They may use the data only to provide their service to us:
