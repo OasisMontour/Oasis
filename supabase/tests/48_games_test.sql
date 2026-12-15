@@ -2,6 +2,8 @@
 -- Fixtures: teacher a1 teaches class ...0001 with students b1, b2; b3 is not in it; a2 is another teacher.
 \set ON_ERROR_STOP on
 \set QUIET on
+-- These tests are about the games themselves, so the learn-first rule (52_game_unlock_test.sql) is off here.
+update classes set game_unlock_score = 0 where id = '10000000-0000-0000-0000-000000000001';
 
 select tests.ok(game_display_name('Maria  de la Cruz') = 'Maria C.', 'display name: first name + last initial');
 select tests.ok(game_display_name('Prince') = 'Prince', 'display name: single name');
@@ -239,4 +241,5 @@ commit;
 delete from game_sets where owner_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1');
 delete from games where host_id in ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1');
 delete from lessons where id = :'lesson';
+update classes set game_unlock_score = 95 where id = '10000000-0000-0000-0000-000000000001';
 \echo 'ALL GAME TESTS PASSED'

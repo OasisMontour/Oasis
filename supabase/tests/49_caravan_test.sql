@@ -3,6 +3,8 @@
 -- Map landmarks used here: team 1's camp at (1,1), a relic at (7,2), a well at (2,3).
 \set ON_ERROR_STOP on
 \set QUIET on
+-- These tests are about the games themselves, so the learn-first rule (52_game_unlock_test.sql) is off here.
+update classes set game_unlock_score = 0 where id = '10000000-0000-0000-0000-000000000001';
 
 select tests.ok(caravan_tile(1, 1) = '1' and caravan_tile(7, 2) = 'R' and caravan_tile(2, 3) = 'W' and caravan_tile(-1, 0) = '',
   'map landmarks are where the tests expect');
@@ -157,4 +159,5 @@ select tests.ok((select status from games where id = :'gid') = 'done', 'and clos
 set local role authenticated;
 commit;
 
+update classes set game_unlock_score = 95 where id = '10000000-0000-0000-0000-000000000001';
 \echo 'ALL CARAVAN TESTS PASSED'

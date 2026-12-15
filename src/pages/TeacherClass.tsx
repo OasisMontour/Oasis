@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { api } from '../lib/games'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
@@ -9,7 +10,7 @@ import { checkClassroomPost, makeClassroomDraft, type AssignmentLink } from '../
 import { ClassroomBadge } from './TeacherHome'
 import { locale, tx, txn } from '../i18n'
 
-type ClassInfo = { id: string; name: string; google_synced_at: string | null }
+type ClassInfo = { id: string; name: string; google_synced_at: string | null; game_unlock_score: number }
 type Work = AssignmentLink & { lessons: { id: string; title: string } | null }
 type LessonPick = { id: string; title: string; class_id: string | null; questions: { count: number }[]; assignments: { class_id: string }[] }
 type Person = { email: string; name: string; signedIn: boolean }
@@ -30,7 +31,7 @@ export function TeacherClass() {
   const load = useCallback(async () => {
     if (!profile) return
     const [c, a, l, r, e] = await Promise.all([
-      supabase.from('classes').select('id, name, google_synced_at').eq('id', id).eq('teacher_id', profile.id).maybeSingle(),
+      supabase.from('classes').select('id, name, google_synced_at, game_unlock_score').eq('id', id).eq('teacher_id', profile.id).maybeSingle(),
       supabase
         .from('assignments')
         .select('id, class_id, due_at, created_at, google_coursework_id, google_coursework_state, google_coursework_url, lessons(id, title)')
@@ -95,6 +96,7 @@ export function TeacherClass() {
         <Link className="button primary" to={`/teacher/lessons/new?class=${id}`}>{tx("New lesson for this class")}</Link>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
+      {cls && <GameUnlockSetting classId={cls.id} score={cls.game_unlock_score} onSaved={(n) => setCls({ ...cls, game_unlock_score: n })} />}
 
       <div className="dash-grid">
         <section aria-labelledby="work-h">
@@ -172,5 +174,50 @@ export function TeacherClass() {
         />
       )}
     </main>
+  )
+}
+
+/** Learn first, then play: the score students need on this class's latest assignment before games unlock. */
+function GameUnlockSetting({ classId, score, onSaved }: { classId: string; score: number; onSaved: (n: number) => void }) {
+  const [value, setValue] = useState(String(score))
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const n = Number(value)
+  const valid = value.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= 100
+  const save = async (next: number) => {
+    setState('saving')
+    try {
+      await api.setGameUnlockScore(classId, next)
+      onSaved(next)
+      setValue(String(next))
+      setState('saved')
+    } catch {
+      setState('error')
+    }
+  }
+  return (
+    <section className="card stack-tight" aria-labelledby="unlock-h">
+      <h2 id="unlock-h" style={{ margin: 0 }}>{tx('Learn first, then play')}</h2>
+      <p className="muted small">
+        {score > 0
+          ? tx('Students unlock games by scoring {n}% or higher on the latest assignment you gave this class. A new assignment locks games again until it is done. Your live class games and practice sets are always open.', { n: score })
+          : tx('Off: students in this class can play games without finishing an assignment first.')}
+      </p>
+      <div className="row">
+        <label className="row small">
+          {tx('Score needed')}
+          <input className="text" style={{ width: '5em' }} type="number" min={0} max={100} step={1} value={value}
+            onChange={(e) => { setValue(e.target.value); setState('idle') }} aria-invalid={!valid} />
+          %
+        </label>
+        <button className="small" disabled={!valid || n === score || state === 'saving'} onClick={() => save(n)}>{tx('Save')}</button>
+        {score > 0 ? (
+          <button className="small link" disabled={state === 'saving'} onClick={() => save(0)}>{tx('Turn off')}</button>
+        ) : (
+          <button className="small link" disabled={state === 'saving'} onClick={() => save(95)}>{tx('Turn on at 95%')}</button>
+        )}
+        {state === 'saved' && <span className="muted small" role="status">{tx('Saved.')}</span>}
+        {state === 'error' && <span className="error small" role="alert">{tx("Couldn't save. Try again.")}</span>}
+      </div>
+    </section>
   )
 }
