@@ -26,6 +26,7 @@ import { StudentGame } from './pages/StudentGame'
 import { StudentPractice } from './pages/StudentPractice'
 import { StudentCharacter } from './pages/StudentCharacter'
 import { TeacherCharacters } from './pages/TeacherCharacters'
+import { FlashDecks, FlashDeckEditor, FlashStudy } from './pages/Flashcards'
 import { LegalFooter } from './components/LegalFooter'
 import { BetaBanner } from './components/BetaBanner'
 import { RosterAutoSync } from './components/RosterAutoSync'
@@ -63,6 +64,14 @@ export default function App() {
           <Route path="/student/practice/:setId" element={<RequireRole role="student"><StudentPractice /></RequireRole>} />
           <Route path="/student/character" element={<RequireRole role="student"><StudentCharacter /></RequireRole>} />
           <Route path="/teacher/assignments/:id" element={<RequireRole role="teacher"><AssignmentResults /></RequireRole>} />
+          <Route path="/teacher/flashcards" element={<RequireRole role="teacher"><FlashDecks /></RequireRole>} />
+          <Route path="/teacher/flashcards/new" element={<RequireRole role="teacher"><FlashDeckEditor /></RequireRole>} />
+          <Route path="/teacher/flashcards/:id" element={<RequireRole role="teacher"><FlashStudy /></RequireRole>} />
+          <Route path="/teacher/flashcards/:id/edit" element={<RequireRole role="teacher"><FlashDeckEditor /></RequireRole>} />
+          <Route path="/student/flashcards" element={<RequireRole role="student"><FlashDecks /></RequireRole>} />
+          <Route path="/student/flashcards/new" element={<RequireRole role="student"><FlashDeckEditor /></RequireRole>} />
+          <Route path="/student/flashcards/:id" element={<RequireRole role="student"><FlashStudy /></RequireRole>} />
+          <Route path="/student/flashcards/:id/edit" element={<RequireRole role="student"><FlashDeckEditor /></RequireRole>} />
           <Route path="/student" element={<RequireRole role="student"><StudentHome /></RequireRole>} />
           <Route path="/student/classes" element={<RequireRole role="student"><StudentClasses /></RequireRole>} />
           <Route path="/student/classes/:id" element={<RequireRole role="student"><StudentClasses /></RequireRole>} />

@@ -18,6 +18,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
           <NavLink to="/student/classes">{tx("Classes")}</NavLink>
           <NavLink to="/student/join">{tx("Join game")}</NavLink>
           <NavLink to="/student/games">{tx("Games")}</NavLink>
+          <NavLink to="/student/flashcards">{tx("Flashcards")}</NavLink>
           <NavLink to="/student/character">{tx("Character")}</NavLink>
           <NavLink to="/student/settings">{tx("Settings")}</NavLink>
         </nav>
