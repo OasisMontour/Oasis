@@ -45,6 +45,10 @@ export type PlayerState = {
   teams: TeamRow[] | null
 }
 
+export type GameUnlock =
+  | { unlocked: true; need?: number; assignment_id?: string; title?: string; class_name?: string; score?: number | null; finished?: boolean; started?: boolean; due_at?: string | null }
+  | { unlocked: false; need: number; assignment_id: string; title: string; class_name: string; score: number | null; finished: boolean; started: boolean; due_at: string | null }
+
 export type PracticeSet = { set_id: string; title: string; class_name: string; questions: number; best: number | null }
 export type SoloQuestion = { index: number; prompt: string; choices: string[]; time_limit_s: number }
 export type SoloStart = { run_id: string; title: string; total: number; score: number; question: SoloQuestion | null }
@@ -149,6 +153,10 @@ export const api = {
   answer: (gameId: string, index: number, choice: number) => rpc<void>('game_answer', { p_game: gameId, p_index: index, p_choice: choice }),
   buy: (gameId: string, item: PowerUp) => rpc<void>('game_buy', { p_game: gameId, p_item: item }),
   practiceSets: () => rpc<PracticeSet[]>('practice_sets'),
+  /** Learn first, then play: are this student's games unlocked, and if not, which assignment to finish. */
+  myGameUnlock: () => rpc<GameUnlock>('my_game_unlock'),
+  /** Teacher, per class: the score needed on the latest assignment. 0 turns the rule off. */
+  setGameUnlockScore: (classId: string, score: number) => rpc<void>('set_game_unlock_score', { p_class: classId, p_score: score }),
   soloStart: (setId: string) => rpc<SoloStart>('solo_start', { p_set: setId }),
   soloAnswer: (runId: string, index: number, choice: number) => rpc<SoloResult>('solo_answer', { p_run: runId, p_index: index, p_choice: choice }),
 }

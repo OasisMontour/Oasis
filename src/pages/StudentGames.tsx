@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { StudentShell } from '../components/StudentShell'
 import { JoinGameForm } from '../components/JoinGameForm'
 import { HostDialog, SetItem, type SetRow } from '../components/GameSets'
+import { GameUnlockCard } from '../components/GameUnlock'
+import { useGameUnlock } from '../lib/useGameUnlock'
 import { supabase } from '../lib/supabase'
 import { api, gameError, type PracticeSet } from '../lib/games'
 import { locale, tx, txn } from '../i18n'
@@ -17,6 +19,7 @@ export function StudentGames() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [hosting, setHosting] = useState<SetRow | null>(null)
+  const unlock = useGameUnlock()
 
   const loadMine = useCallback(async () => {
     const { data, error } = await supabase
@@ -47,6 +50,7 @@ export function StudentGames() {
   return (
     <StudentShell>
       <h1>{tx('Games')}</h1>
+      <GameUnlockCard state={unlock} />
       <section className="s-card">
         <h2>{tx('Join a game')}</h2>
         <JoinGameForm />
