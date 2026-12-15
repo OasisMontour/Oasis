@@ -108,7 +108,8 @@ export function GameSetEditor() {
           {importing ? (
             <ImportQuestions
               onClose={() => setImporting(false)}
-              onAdd={(qs) => {
+              onAdd={(qs, importedTitle) => {
+                if (!title.trim() && importedTitle) setTitle(importedTitle)
                 // A brand-new set starts with one empty question: replace it rather than keep it.
                 setQuestions((cur) => [...cur.filter((q) => q.prompt.trim() || q.choices.some((c) => c.trim())), ...qs].slice(0, 100))
                 setDirty(true)
@@ -117,7 +118,7 @@ export function GameSetEditor() {
               }}
             />
           ) : (
-            <button className="link" style={{ justifySelf: 'start' }} onClick={() => setImporting(true)}>{tx('Import from Kahoot, Blooket or Gimkit…')}</button>
+            <button className="link" style={{ justifySelf: 'start' }} onClick={() => setImporting(true)}>{tx('Import from a link: Kahoot, Wayground, Quizlet, Blooket…')}</button>
           )}
           <p className="muted small">{txn(questions.length, '{n} question', '{n} questions')} · {tx('Pick the right answer with the circle. Students see the choices in the same order.')}</p>
           {questions.map((q, i) => (
