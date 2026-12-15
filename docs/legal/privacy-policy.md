@@ -41,6 +41,8 @@ If the school's signed agreement with us says something different from this poli
 
 **Question sets and games students make:** students can write their own question sets (stored with their account) and host live games. A game a teacher hosts can only be joined by students in that teacher's class. **A game a student hosts can be joined by any student signed in to Oasis who has the code, including students from other classes or schools.** The student who hosts sees the other players' first names, last initials and scores, and the players see the host's question set. Teachers don't review students' question sets before they are played; Oasis checks them with an automatic filter for common swear words, which won't catch everything.
 
+**Flashcards:** teachers and students can make flashcard decks (a title and the terms and definitions on each card). A student's own decks are seen only by that student. A teacher can open a deck to their classes. For each card a student studies, Oasis keeps how many times they reviewed it, how many they got right, when it is next due for review, and whether they starred it, plus their best Match time and best practice-test score for each deck. The student sees this to plan their review; the teacher who opened the deck to the student's class sees each student's totals for that deck. Students' decks are checked with an automatic word filter, which won't catch everything.
+
 **Characters students make:** a student can pick one of Oasis's animal pictures or build a cartoon person from set choices (skin shade, hair, hat, glasses and clothes), and give it a nickname of up to 16 characters. Oasis keeps up to 10 per student, the choices that make up each picture, its nickname, when it was saved, and which one the student plays as. No photos or uploads are involved: the picture is drawn from those choices. Only the student and the teachers of their classes see their characters. Teachers can remove any of them; students can add characters and switch between them but can't remove them. Nicknames are checked with an automatic word filter, which won't catch everything.
 
 **Usage numbers:** for each teacher and enrolled student, per day: how many times they opened Oasis and roughly how many minutes the Oasis tab was open and visible. Admins only see students' usage as totals and averages, never per student.
@@ -65,7 +67,7 @@ We **never**: sell or rent personal information; use it for advertising, includi
 
 ## 4. Who can see it
 
-- **Teachers** see their own lessons, and the names, emails, progress, answers, scores, focus events, and characters (pictures and nicknames) of students in their own classes. Teachers can't see other teachers' classes.
+- **Teachers** see their own lessons, and the names, emails, progress, answers, scores, focus events, characters (pictures and nicknames), and flashcard study totals (for decks they opened to the class) of students in their own classes. Teachers can't see other teachers' classes.
 - **Students** see their own assignments, progress, and scores. They never see other students' work or the answer key. In a live class game, players see the top of the leaderboard (first name, last initial, and score) and the right answer once each question is over.
 - **Oasis admins** (the people who run Oasis) see teacher accounts, teacher sign-up requests, bug reports, and usage totals. Like any operator, we can technically reach the database. We only look at student-level data when we need to: to fix a problem, answer a school's request, or keep Oasis secure.
 - **Service providers** that run parts of Oasis for us, under their own security and privacy terms. They may use the data only to provide their service to us:
@@ -107,7 +109,7 @@ Our data retention policy:
 
 | Data | Why we keep it | When it's deleted |
 |---|---|---|
-| Accounts, classes, rosters, lessons, assignments, progress, answers, scores, focus events, game and practice results, characters | To run the school's lessons and let teachers see results | When the school or teacher asks, when an account is deleted, or 30 days after the school stops using Oasis, and in any case after the end of the school year in which it was collected unless the school asks us in writing to keep it longer |
+| Accounts, classes, rosters, lessons, assignments, progress, answers, scores, focus events, game and practice results, characters, flashcard decks and study progress | To run the school's lessons and let teachers see results | When the school or teacher asks, when an account is deleted, or 30 days after the school stops using Oasis, and in any case after the end of the school year in which it was collected unless the school asks us in writing to keep it longer |
 | Google refresh tokens | To sync Classroom | Right away when the teacher disconnects Classroom or the account is deleted |
 | Daily usage numbers | To see whether the pilot is working | With the account, and no later than the end of the school year |
 | Bug reports | To fix problems | When the bug is fixed and no longer needed, and no later than the end of the school year. Removing an account removes the link to the reporter. |
