@@ -146,6 +146,15 @@ update ai_settings set gen_enabled = false;   -- turns off drafts only; enabled 
 ```
 A run where no provider gave usable questions is refunded. Each run is one provider call (about 3,000 output tokens at most), counted in the same per-provider daily budget as grading.
 
+### Importing quizzes from other sites (class games)
+
+"Import" in the game-set editor uses the `quiz-link` Edge Function (the deploy workflow deploys it; nothing to set up).
+
+- **Kahoot and Wayground (Quizizz) links:** the function pulls the quiz id out of the link and reads the public quiz from a fixed API address on that site (`create.kahoot.it` or `wayground.com`). It never fetches the link the teacher typed. Each multiple-choice and true/false question is copied as written, with the same choices, right answer and nearest Oasis time limit. Question types Oasis games don't have (polls, slides, type-the-answer, ordering...) are skipped, and the teacher is told which ones. A private quiz can't be read: the teacher makes it public or uses the site's spreadsheet export.
+- **Quizlet and Blooket** put their sets behind a captcha for servers, so the teacher pastes the set instead. Quizlet's Export text is turned into multiple-choice questions in the browser (definition as the question, the term and 3 other terms as choices). Anything else pasted (a Blooket page, a document) can go to the AI with **Format with AI**, which copies the questions and doesn't write new ones. That uses the same providers, the same consent box, the same email and phone stripping, and the same per-teacher quota as AI drafts above.
+
+Nothing is saved until the teacher presses Save. No student data is involved.
+
 ## 4. Vercel
 
 Import the repo, framework preset Vite, add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and optionally `VITE_GOOGLE_HOSTED_DOMAIN` (the district's Google domain). `vercel.json` handles client-side routes.
