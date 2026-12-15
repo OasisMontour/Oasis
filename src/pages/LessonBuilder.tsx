@@ -48,6 +48,8 @@ export function LessonBuilder() {
   // No share checkbox for the beta (item 2): new lessons are private, and a lesson that was already shared keeps
   // its setting on save. Changing existing sharing is a separate decision.
   const [shared, setShared] = useState(false)
+  // Joined from the teacher library: someone else's lesson this teacher can edit and assign to their own classes.
+  const [coEditing, setCoEditing] = useState(false)
   const copyId = isNew ? searchParams.get('copy') : null
   // New lessons start from the teacher's defaults in Settings; loading a lesson overwrites these.
   const [startDefaults] = useState(readTeacherDefaults)
@@ -79,7 +81,7 @@ export function LessonBuilder() {
     let active = true
     ;(async () => {
       let query = supabase.from('lessons')
-        .select('id, shared, title, subject, class_id, show_feedback, youtube_id, video_url, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
+        .select('id, teacher_id, shared, title, subject, class_id, show_feedback, youtube_id, video_url, duration_s, require_fullscreen, ai_grade_short, questions(id, at_s, kind, prompt, choices, correct_index, correct_indexes, position, rubric), lesson_notes(id, at_s, body, position), assignments(class_id)')
         .eq('id', copyId || id)
       if (copyId) query = query.eq('shared', true)
       const { data, error } = await query.single()
@@ -90,6 +92,7 @@ export function LessonBuilder() {
         return setLoadFailed(true)
       }
       setShared(!copyId && data.shared)
+      setCoEditing(!copyId && data.teacher_id !== profile?.id)
       setDirty(Boolean(copyId))
       setTitle(data.title)
       setSubject(data.subject)
@@ -115,7 +118,7 @@ export function LessonBuilder() {
       setQuestions(qs.map((q) => toDraft({ ...q, id: copyId ? undefined : q.id, at_s: Number(q.at_s), choices: q.choices ?? [], correct_indexes: q.correct_indexes ?? [] })))
     })()
     return () => { active = false }
-  }, [id, copyId])
+  }, [id, copyId, profile?.id])
 
   // ---- the teacher's own classes, for the Class dropdown and assignment
   useEffect(() => {
@@ -470,6 +473,9 @@ export function LessonBuilder() {
           <label>
             {tx("Title")}<input className="text" value={title} maxLength={200} onChange={(e) => { setTitle(e.target.value); touch() }} />
           </label>
+          {coEditing ? (
+            <p className="muted small">{tx("You're co-editing a lesson another teacher shared. Your changes are theirs too. Assign it to your own classes; you only see your own students' results.")}</p>
+          ) : (
           <label>
             {tx("Class")}<select value={classId} onChange={(e) => { setClassId(e.target.value); touch() }} disabled={myClasses === null}>
               <option value="">{myClasses?.length === 0 ? tx("No classes yet (connect Google Classroom)") : tx("Choose a class…")}</option>
@@ -479,6 +485,7 @@ export function LessonBuilder() {
               {classId && myClasses && !myClasses.some((c) => c.id === classId) && <option value={classId}>{tx("A class you no longer teach")}</option>}
             </select>
           </label>
+          )}
           <label className="check">
             <input type="checkbox" checked={fullscreen} onChange={(e) => { setFullscreen(e.target.checked); touch() }} />
             {tx("Students must watch fullscreen (pauses and flags them if they leave)")}</label>

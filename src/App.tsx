@@ -26,6 +26,7 @@ import { StudentGame } from './pages/StudentGame'
 import { StudentPractice } from './pages/StudentPractice'
 import { StudentCharacter } from './pages/StudentCharacter'
 import { TeacherCharacters } from './pages/TeacherCharacters'
+import { TeacherLibrary } from './pages/TeacherLibrary'
 import { LegalFooter } from './components/LegalFooter'
 import { BetaBanner } from './components/BetaBanner'
 import { RosterAutoSync } from './components/RosterAutoSync'
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="/teacher/settings" element={<RequireRole role="teacher"><TeacherSettings /></RequireRole>} />
           <Route path="/teacher/lessons/new" element={<RequireRole role="teacher"><LessonBuilder /></RequireRole>} />
           <Route path="/teacher/lessons/:id" element={<RequireRole role="teacher"><LessonBuilder /></RequireRole>} />
+          <Route path="/teacher/library" element={<RequireRole role="teacher"><TeacherLibrary /></RequireRole>} />
           <Route path="/teacher/games" element={<RequireRole role="teacher"><TeacherGames /></RequireRole>} />
           <Route path="/teacher/games/sets/new" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
           <Route path="/teacher/games/sets/:id" element={<RequireRole role="teacher"><GameSetEditor /></RequireRole>} />
