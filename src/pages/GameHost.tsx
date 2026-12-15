@@ -7,7 +7,10 @@ import { useNow, usePoll } from '../lib/usePoll'
 import { locale, tx, txn } from '../i18n'
 import { CaravanHost } from './CaravanHost'
 import { caravanApi, GAME_MINUTES } from '../lib/caravan'
+import { Podium, SoundToggle, TimerRing } from '../components/GameFx'
+import { burst, sfx } from '../lib/gameFx'
 import '../games.css'
+import '../game-arena.css'
 
 /** Teacher: the projected game screen. Code and lobby, then each question, its reveal, and the final standings. */
 export function GameHost() {
@@ -52,6 +55,26 @@ export function GameHost() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g, msLeft, id])
 
+  // The projected screen sets the mood: a chime per question, a fanfare and confetti at the end, a blip per new player.
+  const moment = useRef('')
+  const lastPlayers = useRef(0)
+  useEffect(() => {
+    if (!g) return
+    const key = `${g.status}:${g.index}`
+    if (g.status === 'lobby' && g.players.length > lastPlayers.current && lastPlayers.current > 0) sfx('join')
+    lastPlayers.current = g.players.length
+    if (moment.current === key) return
+    const first = moment.current === ''
+    moment.current = key
+    if (first) return
+    if (g.status === 'question') sfx(g.index === 0 ? 'start' : 'tick')
+    if (g.status === 'reveal') sfx('right')
+    if (g.status === 'done') {
+      sfx('win')
+      burst({ count: 180, spread: 1.4 })
+    }
+  }, [g])
+
   if (!id) return null
   if (caravan) return <CaravanHost id={id} />
   if (!g)
@@ -75,7 +98,7 @@ export function GameHost() {
   }
 
   return (
-    <main className="g-host">
+    <main className="g-host arena">
       <div className="g-host-top">
         <Brand />
         <span className="grow">
@@ -83,6 +106,7 @@ export function GameHost() {
           {g.status !== 'lobby' && g.status !== 'done' && <> · {tx('Question {n} of {total}', { n: g.index + 1, total: g.total })}</>}
         </span>
         <span className="muted">{txn(g.players.length, '{n} player', '{n} players')}</span>
+        <SoundToggle />
         {g.status !== 'done' && <button onClick={end} disabled={busy}>{tx('End game')}</button>}
         {g.status === 'done' && <Link className="button" to={base}>{tx('Back to games')}</Link>}
       </div>
@@ -92,6 +116,7 @@ export function GameHost() {
       {g.status === 'lobby' && (
         <>
           <div className="g-code-box">
+            <div className="fx-lobby-orb" aria-hidden="true" />
             <p className="g-big">{tx('Go to {url} and enter', { url: joinUrl })}</p>
             <div className="g-code" aria-label={tx('Game code {code}', { code: g.code.split('').join(' ') })}>{formatCode(g.code)}</div>
             <p className="muted">
@@ -133,19 +158,13 @@ export function GameHost() {
 
       {(g.status === 'question' || g.status === 'reveal') && g.question && (
         <>
-          <div className="row">
-            <p className="g-big grow">{g.question.prompt}</p>
-            {g.status === 'question' && (
-              <span className={msLeft <= 5000 ? 'g-timer low' : 'g-timer'} aria-label={tx('{n} seconds left', { n: Math.ceil(msLeft / 1000) })}>
-                {Math.ceil(msLeft / 1000)}
-              </span>
-            )}
-          </div>
-          {g.status === 'question' && (
-            <div className="g-bar" aria-hidden="true">
-              <span style={{ width: `${(msLeft / (g.question.time_limit_s * 1000)) * 100}%` }} />
+          <div className="fx-hud">
+            <div className="fx-question grow" key={g.index}>
+              <p className="fx-qnum">{tx('Question {n} of {total}', { n: g.index + 1, total: g.total })}</p>
+              <p className="g-big">{g.question.prompt}</p>
             </div>
-          )}
+            {g.status === 'question' && <TimerRing msLeft={msLeft} limitS={g.question.time_limit_s} />}
+          </div>
           <div className="g-choices">
             {g.question.choices.map((c, i) => (
               <div key={i} className={`g-choice ${CHOICE_CLASSES[i]}${g.status === 'reveal' && i !== g.question!.correct_index ? ' dim' : ''}${g.status === 'reveal' && i === g.question!.correct_index ? ' right' : ''}`}>
@@ -185,7 +204,8 @@ export function GameHost() {
 
       {g.status === 'done' && (
         <>
-          <p className="g-big">{tx('Final results')}</p>
+          <div className="fx-banner right"><p className="g-big">{tx('Final results')}</p></div>
+          {!g.teams && <Podium rows={g.board} />}
           {g.teams && (
             <section>
               <h2>{tx('Teams')}</h2>

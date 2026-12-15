@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { StudentShell } from '../components/StudentShell'
 import { useAuth } from '../auth/AuthProvider'
@@ -10,7 +10,10 @@ import {
 import { useNow, usePoll } from '../lib/usePoll'
 import { locale, tx, txn } from '../i18n'
 import { CaravanPlay } from './CaravanPlay'
+import { Podium, Score, SoundToggle, Streak, TimerRing } from '../components/GameFx'
+import { burst, sfx } from '../lib/gameFx'
 import '../games.css'
+import '../game-arena.css'
 
 /** Student: a live game. Waits in the lobby, answers each question, sees how they did and where they stand. */
 export function StudentGame() {
@@ -33,6 +36,28 @@ export function StudentGame() {
   useEffect(() => {
     setError(null)
   }, [qIndex, g?.status])
+
+  // Moments: a chime when a question opens, a burst for a right answer, a big one for a podium finish.
+  const seen = useRef('')
+  useEffect(() => {
+    if (!g) return
+    const key = `${g.status}:${g.index}`
+    if (seen.current === key) return
+    const first = seen.current === ''
+    seen.current = key
+    if (first) return
+    if (g.status === 'question') sfx('tick')
+    if (g.status === 'reveal') {
+      if (g.my_answer?.correct) {
+        sfx('right')
+        burst({ count: 60 })
+      } else if (g.my_answer) sfx('wrong')
+    }
+    if (g.status === 'done') {
+      sfx('win')
+      if (g.me.rank <= 3) burst({ count: 140, spread: 1.2 })
+    }
+  }, [g])
 
   if (!id) return null
   if (caravan) return <CaravanPlay id={id} />
@@ -59,10 +84,12 @@ export function StudentGame() {
     setSent({ index: g.index, choice })
     try {
       await api.answer(id, g.index, choice)
+      sfx('lock')
       poll.refresh()
     } catch (e) {
       setSent(null)
       setError(gameError(e as Error))
+      return
     } finally {
       setBusy(false)
     }
@@ -86,26 +113,29 @@ export function StudentGame() {
 
   return (
     <StudentShell>
-      <div className="row">
-        <h1 className="grow" style={{ margin: 0 }}>{g.title}</h1>
+      <div className="arena">
+      <div className="fx-hud">
+        <h1 className="grow">{g.title}</h1>
         <span className="s-pill">{modeName(g.mode)}</span>
+        <SoundToggle />
       </div>
-      <p className="s-muted">
-        {g.me.team && (
-          <>
-            <span className="g-team-dot" style={{ background: teamColor(g.me.team) }} />
-            {teamName(g.me.team)} ·{' '}
-          </>
-        )}
-        {g.me.name} · {scoreLabel}
-        {g.status !== 'lobby' && <> · {tx('Place {rank} of {players}', { rank: g.me.rank, players: g.players })}</>}
-        {coins && g.me.streak > 1 && <> · {tx('Streak {n}', { n: g.me.streak })}</>}
-      </p>
+      <div className="fx-hud">
+        <span className="fx-chip">
+          {g.me.team && <span className="g-team-dot" style={{ background: teamColor(g.me.team) }} />}
+          {g.me.team ? `${teamName(g.me.team)} · ${g.me.name}` : g.me.name}
+        </span>
+        <span className="fx-chip gold" aria-label={scoreLabel}>
+          <Score value={g.me.score} label={(v) => (coins ? tx('{n} coins', { n: v }) : tx('{n} points', { n: v }))} />
+        </span>
+        {g.status !== 'lobby' && <span className="fx-chip">{tx('Place {rank} of {players}', { rank: g.me.rank, players: g.players })}</span>}
+        <Streak n={g.me.streak} />
+      </div>
       {poll.failures > 2 && <p className="s-alert" role="alert">{tx('Lost connection to Oasis. Retrying…')}</p>}
       {error && <p className="s-alert" role="alert">{error}</p>}
 
       {g.status === 'lobby' && (
-        <section className="s-card" aria-live="polite">
+        <section className="s-card fx-banner wait" aria-live="polite">
+          <div className="fx-lobby-orb" aria-hidden="true" />
           <p className="g-big">{tx("You're in!")}</p>
           <p>{tx('Watch the board. The game starts when your teacher is ready.')}</p>
           <p className="s-muted">{txn(g.players, '{n} player has joined', '{n} players have joined')}</p>
@@ -114,14 +144,13 @@ export function StudentGame() {
 
       {g.status === 'question' && g.question && (
         <section className="stack" aria-live="polite">
-          <div className="row">
-            <p className="s-muted grow">{tx('Question {n} of {total}', { n: g.index + 1, total: g.total })}</p>
-            <span className={msLeft <= 5000 ? 'g-timer low' : 'g-timer'} aria-label={tx('{n} seconds left', { n: Math.ceil(msLeft / 1000) })}>
-              {Math.ceil(msLeft / 1000)}
-            </span>
+          <div className="fx-hud">
+            <div className="fx-question grow" key={g.index}>
+              <p className="fx-qnum">{tx('Question {n} of {total}', { n: g.index + 1, total: g.total })}</p>
+              <p className="g-big">{g.question.prompt}</p>
+            </div>
+            <TimerRing msLeft={msLeft} limitS={g.question.time_limit_s} />
           </div>
-          <div className="g-bar" aria-hidden="true"><span style={{ width: `${(msLeft / (g.question.time_limit_s * 1000)) * 100}%` }} /></div>
-          <p className="g-big">{g.question.prompt}</p>
           {(g.me.double_next || g.me.shield_next) && (
             <p className="s-muted">
               {tx('Active:')} {[g.me.double_next && powerUpName('double'), g.me.shield_next && powerUpName('shield')].filter(Boolean).join(', ')}
@@ -136,7 +165,7 @@ export function StudentGame() {
               </button>
             ))}
           </div>
-          {mine !== null && <p className="g-big" role="status">{tx('Answer locked in. Watch the board!')}</p>}
+          {mine !== null && <div className="fx-banner wait" role="status"><p className="g-big fx-wait-dots">{tx('Answer locked in. Watch the board!')}</p></div>}
           {mine === null && msLeft <= 0 && <p className="s-muted" role="status">{tx("Time's up.")}</p>}
         </section>
       )}
@@ -174,26 +203,28 @@ export function StudentGame() {
 
       {g.status === 'done' && (
         <section className="stack">
-          <div className="g-result none">
-            <p className="g-big">{tx('Game over!')}</p>
+          <div className={`fx-banner ${g.me.rank <= 3 ? 'right' : 'none'}`}>
+            <p className="g-big">{g.me.rank === 1 ? tx('You won!') : tx('Game over!')}</p>
             <p>{tx('You finished {place} with {score}.', { place: ordinal(g.me.rank), score: scoreLabel })}</p>
           </div>
           {g.teams && <Teams teams={g.teams} mine={g.me.team} />}
+          {g.board && !g.teams && <Podium rows={g.board} me={profile?.id} />}
           {g.board && <Board rows={g.board} me={profile?.id} />}
-          <Link className="s-btn" to="/student/games">{tx('Back to games')}</Link>
+          <Link className="s-btn primary" to="/student/games">{tx('Back to games')}</Link>
         </section>
       )}
+      </div>
     </StudentShell>
   )
 }
 
 function Result({ g }: { g: PlayerState }) {
   const a = g.my_answer
-  if (!a) return <div className="g-result none"><p className="g-big">{tx('No answer this time')}</p></div>
+  if (!a) return <div className="fx-banner none"><p className="g-big">{tx('No answer this time')}</p></div>
   return (
-    <div className={a.correct ? 'g-result right' : 'g-result wrong'}>
+    <div className={a.correct ? 'fx-banner right' : 'fx-banner wrong'}>
       <p className="g-big">{a.correct ? tx('Correct!') : tx('Not quite')}</p>
-      {a.correct && <p>{tx('+{n}', { n: (a.points ?? 0).toLocaleString(locale()) })}</p>}
+      {a.correct && <span className="fx-points">{tx('+{n}', { n: (a.points ?? 0).toLocaleString(locale()) })}</span>}
     </div>
   )
 }

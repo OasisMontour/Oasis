@@ -4,7 +4,10 @@ import { StudentShell } from '../components/StudentShell'
 import { api, CHOICE_CLASSES, CHOICE_SHAPES, gameError, type SoloQuestion, type SoloResult } from '../lib/games'
 import { useNow } from '../lib/usePoll'
 import { locale, tx } from '../i18n'
+import { Score, SoundToggle, Streak, TimerRing } from '../components/GameFx'
+import { burst, practiceStars, sfx } from '../lib/gameFx'
 import '../games.css'
+import '../game-arena.css'
 
 /** Student: play a practice set alone. Right/wrong shows right after each answer; faster right answers score more. */
 export function StudentPractice() {
@@ -18,6 +21,7 @@ export function StudentPractice() {
   const [busy, setBusy] = useState(false)
   const [round, setRound] = useState(0)
   const [summary, setSummary] = useState<{ right: number } | null>(null)
+  const [streak, setStreak] = useState(0)
   const now = useNow()
 
   useEffect(() => {
@@ -28,6 +32,7 @@ export function StudentPractice() {
     setScore(0)
     setError(null)
     setSummary(null)
+    setStreak(0)
     api.soloStart(setId).then(
       (r) => {
         if (!active) return
@@ -49,6 +54,11 @@ export function StudentPractice() {
       const r = await api.soloAnswer(run.id, question.index, choice)
       setLast({ ...r, picked: choice })
       setScore(r.score)
+      setStreak((n) => (r.correct ? n + 1 : 0))
+      if (r.correct) {
+        sfx('right')
+        burst({ count: 40 })
+      } else sfx('wrong')
     } catch (e) {
       setError(gameError(e as Error))
     } finally {
@@ -58,7 +68,12 @@ export function StudentPractice() {
 
   const next = () => {
     if (!last) return
-    if (last.done) setSummary({ right: last.right })
+    if (last.done) {
+      setSummary({ right: last.right })
+      const stars = practiceStars(last.right, run?.total ?? 1)
+      sfx('win')
+      if (stars >= 2) burst({ count: 70 + stars * 40, spread: 1.2 })
+    }
     setQuestion(last.question)
     setLast(null)
     setShownAt(performance.now())
@@ -70,6 +85,7 @@ export function StudentPractice() {
   return (
     <StudentShell>
       <p className="s-crumbs"><Link to="/student/games">{tx('← Games')}</Link></p>
+      <div className="arena">
       {error && (
         <div className="s-alert" role="alert">
           {error} <Link className="s-btn" to="/student/games">{tx('Back to games')}</Link>
@@ -78,18 +94,23 @@ export function StudentPractice() {
       {!run && !error && <p className="s-muted">{tx('Loading…')}</p>}
       {run && (
         <>
-          <div className="row">
-            <h1 className="grow" style={{ margin: 0 }}>{run.title}</h1>
-            <span className="s-pill">{tx('{n} points', { n: score.toLocaleString(locale()) })}</span>
+          <div className="fx-hud">
+            <h1 className="grow">{run.title}</h1>
+            <Streak n={streak} />
+            <span className="fx-chip gold" aria-label={tx('{n} points', { n: score.toLocaleString(locale()) })}>
+              <Score value={score} label={(v) => tx('{n} points', { n: v })} />
+            </span>
+            <SoundToggle />
           </div>
           {question && !finished && (
             <section className="stack" aria-live="polite">
-              <div className="row">
-                <p className="s-muted grow">{tx('Question {n} of {total}', { n: question.index + 1, total: run.total })}</p>
-                {!last && <span className="s-muted" aria-hidden="true">{Math.ceil(msLeft / 1000)}</span>}
+              <div className="fx-hud">
+                <div className="fx-question grow" key={question.index}>
+                  <p className="fx-qnum">{tx('Question {n} of {total}', { n: question.index + 1, total: run.total })}</p>
+                  <p className="g-big">{question.prompt}</p>
+                </div>
+                {!last && <TimerRing msLeft={msLeft} limitS={question.time_limit_s} />}
               </div>
-              {!last && <div className="g-bar" aria-hidden="true"><span style={{ width: `${(msLeft / (question.time_limit_s * 1000)) * 100}%` }} /></div>}
-              <p className="g-big">{question.prompt}</p>
               <div className="g-choices">
                 {question.choices.map((c, i) => {
                   const cls = last ? (i === last.correct_index ? ' right' : i === last.picked ? ' picked' : ' dim') : ''
@@ -105,9 +126,10 @@ export function StudentPractice() {
               {!last && <p className="s-muted small">{tx('Answer faster for more points. You can still answer after the bar runs out.')}</p>}
               {last && (
                 <div className="row" role="status">
-                  <p className={last.correct ? 'g-result right grow' : 'g-result wrong grow'} style={{ margin: 0, padding: 12 }}>
-                    <strong>{last.correct ? tx('Correct! +{n}', { n: last.points }) : tx('Not quite. The right answer is marked.')}</strong>
-                  </p>
+                  <div className={`fx-banner grow ${last.correct ? 'right' : 'wrong'}`} style={{ padding: 14 }}>
+                    <strong>{last.correct ? tx('Correct!') : tx('Not quite. The right answer is marked.')}</strong>
+                    {last.correct && <> <span className="fx-points" style={{ fontSize: '1.4rem' }}>{tx('+{n}', { n: last.points })}</span></>}
+                  </div>
                   <button className="s-btn primary big" onClick={next} autoFocus>
                     {last.done ? tx('See my score') : tx('Next question')}
                   </button>
@@ -116,10 +138,14 @@ export function StudentPractice() {
             </section>
           )}
           {finished && (
-            <section className="s-card stack" aria-live="polite">
+            <section className="s-card stack fx-banner none" aria-live="polite">
+              <div className="fx-stars" role="img" aria-label={tx('{n} of 3 stars', { n: practiceStars(summary.right, run.total) })}>
+                {[1, 2, 3].map((k) => <span key={k} className={k <= practiceStars(summary.right, run.total) ? 'on' : ''}>★</span>)}
+              </div>
               <p className="g-big">{tx('Practice done!')}</p>
               <p>{tx('{right} of {total} right · {score} points', { right: summary.right, total: run.total, score: score.toLocaleString(locale()) })}</p>
-              <div className="row">
+              <p className="s-muted">{practiceStars(summary.right, run.total) < 3 ? tx('Get 90% right for 3 stars.') : tx('Perfect run. Can you beat your score?')}</p>
+              <div className="row" style={{ justifyContent: 'center' }}>
                 <button className="s-btn primary" onClick={() => setRound((r) => r + 1)}>{tx('Play again')}</button>
                 <Link className="s-btn" to="/student/games">{tx('Back to games')}</Link>
               </div>
@@ -127,6 +153,7 @@ export function StudentPractice() {
           )}
         </>
       )}
+      </div>
     </StudentShell>
   )
 }
